@@ -120,3 +120,9 @@ class GameNightPlayerSensor(SensorEntity):
         Using push updates (write_ha_state) avoids unnecessary polling.
         """
         self.async_write_ha_state()
+
+
+    @property
+    def available(self) -> bool:
+        """Return False if the player was deleted (graceful disappearance)."""
+        return self._player_name in self._coordinator.all_players

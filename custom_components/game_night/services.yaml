@@ -47,3 +47,17 @@ reset_session:
   description: >
     Discards the current session without saving any scores.
     Player history is not affected.
+
+delete_player:
+  name: Delete Player
+  description: >
+    Permanently removes a player and all their history from storage.
+    Their sensor entity is also removed. Admin use only.
+  fields:
+    player_name:
+      name: Player Name
+      description: Exact name of the player to delete
+      required: true
+      example: "Alice"
+      selector:
+        text:
