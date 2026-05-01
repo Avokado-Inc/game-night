@@ -1,0 +1,49 @@
+add_player:
+  name: Add Player
+  description: >
+    Adds a player to the current Game Night session.
+    If this is a new player, a sensor is automatically created for them.
+  fields:
+    player_name:
+      name: Player Name
+      description: Display name of the player (case-sensitive)
+      required: true
+      example: "Alice"
+      selector:
+        text:
+
+update_score:
+  name: Update Score
+  description: >
+    Sets a player's score for the current session.
+    The score value is absolute (not a delta).
+  fields:
+    player_name:
+      name: Player Name
+      description: Name of the player whose score to update
+      required: true
+      example: "Alice"
+      selector:
+        text:
+    score:
+      name: Score
+      description: The player's new total score for this session
+      required: true
+      example: 150
+      selector:
+        number:
+          min: 0
+          max: 99999
+          mode: box
+
+end_session:
+  name: End Session
+  description: >
+    Saves the current session scores to each player's history,
+    updates sensor states, then clears the session.
+
+reset_session:
+  name: Reset Session
+  description: >
+    Discards the current session without saving any scores.
+    Player history is not affected.
