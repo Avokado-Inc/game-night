@@ -1,0 +1,13 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Game Night",
+        "description": "Adiciona o painel Game Night à barra lateral. Não há nada para configurar."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "O Game Night já está configurado."
+    }
+  }
+}

@@ -1,56 +1,66 @@
 # 🎲 Game Night for Home Assistant
 
-A fully self-contained game-night dashboard panel for Home Assistant.  
-One HACS install. No extra dependencies. Just play.
-
----
+A sidebar panel for board-game nights, made with Home Assistant's own components so it
+looks like the rest of Home Assistant. Open it on every phone: the players, scores, turn
+order and session clock are shared live.
 
 ## Features
 
-| Tool | Description |
-|---|---|
-| 🎲 Dice Roller | Multiple dice, d4 to d20 + custom faces, with roll animation |
-| 🔤 Letter Randomiser | 1 or 2 letters for stop-game style play |
-| ⏱️ Timer | Preset durations (30s, 1min, 2min, 5min) with audio/visual alert |
-| 🏆 Scoreboard | Up to 10 players, configurable score steps, synced to HA sensors |
-| 🔀 Turn Order | Shuffle player order randomly |
-| 🎯 Pick a Player | Pick a random player (with optional exclusion of the first pick) |
+| Tool | Description | Shared? |
+|---|---|---|
+| Dice | d4 to d20, up to 10 dice, with total | each phone |
+| Letters | 1 or 2 random letters (for STOP-style games) | each phone |
+| Timer | 30 s, 1, 2, 3 or 5 min, with a beep | each phone |
+| Players and scores | up to 10 players, score step +1, +5, +10 or your own | **all phones** |
+| Turn order | shuffle the order, then pass the turn | **all phones** |
+| Session clock | start and end a session; the player list locks while it runs | **all phones** |
+| Pick a player | a random first (and second) player | each phone |
 
----
+The panel text is in Brazilian Portuguese.
 
 ## Installation
 
-### Via HACS (recommended)
-1. Open HACS → Integrations → three-dot menu → Custom repositories
-2. Add `https://github.com/your-username/game-night` — category **Integration**
-3. Install **Game Night** and restart Home Assistant
+Needs Home Assistant 2026.11 or later (the panel uses its current button components).
+
+### Marketplace
+
+1. Open **Settings → Marketplace**.
+2. Select **Add from link** and enter `Avokado-Inc/game-night`.
+3. Install **Game Night**.
+4. Restart Home Assistant.
+5. Go to **Settings → Devices & services → Add integration**, choose **Game Night** and submit.
+   There is nothing to configure.
+
+The **Game Night** entry then appears in the sidebar. No YAML is needed.
 
 ### Manual
-1. Copy `custom_components/game_night/` to your `config/custom_components/` folder
-2. Copy `www/game-night-panel.js` to your `config/www/` folder
-3. Restart Home Assistant
 
----
+Copy `custom_components/game_night/` into your `config/custom_components/` folder, restart
+Home Assistant, then add the integration as in steps 4 and 5 above.
 
-## Configuration
+## The shared game
 
-Add to `configuration.yaml`:
+One entity, `sensor.game_night`, holds the game. Its state is the number of players; its
+attributes are `players` (name and score), `order`, `turn` and `started_at`. The game is
+saved, so it survives a restart. The attributes are not written to the recorder database.
 
-```yaml
-game_night:
+## Services
+
+| Service | What it does |
+|---|---|
+| `game_night.add_player` | add a player (not while a session runs) |
+| `game_night.remove_player` | remove a player (not while a session runs) |
+| `game_night.change_score` | add or subtract points; never below zero |
+| `game_night.shuffle_order` | draw a new turn order |
+| `game_night.next_turn` | pass the turn to the next player |
+| `game_night.start_session` | start the clock and lock the player list |
+| `game_night.end_session` | stop the clock and zero every score |
+
+## Tests
+
+```bash
+python3 tests/test_game.py -v
 ```
-
-That's it. The panel registers itself automatically.
-
----
-
-## Sensor data
-
-Each player gets a sensor `sensor.game_night_<player_name>` with:
-- **State**: highest score ever recorded
-- **Attributes**: one entry per session date with the score achieved
-
----
 
 ## License
 

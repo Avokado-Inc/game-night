@@ -1,0 +1,468 @@
+/**
+ * Game Night panel.
+ *
+ * Shared between phones (read from sensor.game_night, changed through game_night.* services):
+ * players, scores, turn order, session clock.
+ * Local to each phone: dice, letters, timer, "pick a player", score step.
+ *
+ * Looks like Home Assistant: ha-card, ha-button, ha-icon, ha-menu-button, theme variables.
+ */
+
+const DOMAIN = 'game_night';
+const ENTITY = 'sensor.game_night';
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+const pad = (n) => String(n).padStart(2, '0');
+const clock = (secs) => `${pad(Math.floor(secs / 3600))}:${pad(Math.floor((secs % 3600) / 60))}:${pad(secs % 60)}`;
+const rand = (n) => Math.floor(Math.random() * n);
+
+class GameNightPanel extends HTMLElement {
+  constructor() {
+    super();
+    this._root = this.attachShadow({ mode: 'open' });
+    this._hass = null;
+    this._narrow = false;
+    this._built = false;
+    this._lastShared = null;
+    this._game = { players: [], order: [], turn: 0, started_at: null };
+
+    // Local to this phone
+    this._faces = 6;
+    this._diceCount = 1;
+    this._letterCount = 1;
+    this._timerSeconds = 60;
+    this._timerLeft = 60;
+    this._timerHandle = null;
+    this._step = 1;
+    this._firstPick = null;
+    this._audio = null;
+  }
+
+  // ── HA panel interface ────────────────────────────────────────────────────
+
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._built) this._build();
+    this._menu.hass = hass;
+    this._update();
+  }
+
+  set narrow(narrow) {
+    this._narrow = narrow;
+    if (this._menu) this._menu.narrow = narrow;
+  }
+
+  set panel(_panel) {}
+  set route(_route) {}
+
+  connectedCallback() {
+    this._clockHandle = setInterval(() => this._tickClock(), 1000);
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._clockHandle);
+    this._stopTimer();
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+
+  _$(id) { return this._root.getElementById(id); }
+
+  _notify(message) {
+    this.dispatchEvent(new CustomEvent('hass-notification', {
+      detail: { message }, bubbles: true, composed: true,
+    }));
+  }
+
+  _call(service, data = {}) {
+    return this._hass.callService(DOMAIN, service, data)
+      .catch((err) => this._notify(err.message || String(err)));
+  }
+
+  /** Mark one button of a group as the chosen one. */
+  _choose(group, button) {
+    this._root.querySelectorAll(`[data-group="${group}"]`).forEach((b) => {
+      b.setAttribute('appearance', b === button ? 'filled' : 'outlined');
+    });
+  }
+
+  // ── Build once ────────────────────────────────────────────────────────────
+
+  _build() {
+    this._built = true;
+    this._root.innerHTML = `<style>${this._css()}</style>${this._html()}`;
+    this._menu = this._$('menu');
+    this._menu.narrow = this._narrow;
+    this._root.addEventListener('click', (e) => this._onClick(e));
+    this._$('player-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this._addPlayer();
+    });
+    this._$('step-custom').addEventListener('input', (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (v > 0) {
+        this._step = v;
+        this._choose('step', null);
+        this._renderPlayers();
+      }
+    });
+    this._updateTimerDisplay();
+  }
+
+  _css() {
+    return `
+      :host { display: block; background: var(--primary-background-color); color: var(--primary-text-color);
+              min-height: 100%; font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit)); }
+      header { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px;
+               background: var(--app-header-background-color, var(--primary-color));
+               color: var(--app-header-text-color, var(--text-primary-color, #fff)); }
+      header h1 { font-size: 20px; font-weight: 400; margin: 0; }
+      main { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;
+             padding: 16px; max-width: 1200px; margin: 0 auto; box-sizing: border-box; }
+      ha-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+      h2 { margin: 0; font-size: 16px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+      h2 ha-icon { color: var(--primary-color); }
+      .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .grow { flex: 1; }
+      .muted { color: var(--secondary-text-color); }
+      .empty { color: var(--secondary-text-color); font-style: italic; text-align: center; padding: 8px 0; }
+      input { box-sizing: border-box; padding: 10px 12px; font: inherit; color: var(--primary-text-color);
+              background: var(--card-background-color); border: 1px solid var(--divider-color);
+              border-radius: 8px; min-width: 0; }
+      input:focus { outline: 2px solid var(--primary-color); outline-offset: -1px; }
+      input[type=number] { width: 72px; }
+      input:disabled { opacity: .5; }
+
+      .results { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 48px; }
+      .tile { min-width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+              font-size: 22px; font-weight: 500; border-radius: 12px; padding: 0 8px; box-sizing: border-box;
+              background: var(--secondary-background-color); border: 1px solid var(--divider-color);
+              animation: pop .25s ease-out backwards; }
+      .tile.letter { font-size: 28px; color: var(--primary-color); }
+      @keyframes pop { from { transform: scale(.5) rotate(-12deg); opacity: 0; } }
+      #timer-display { font-size: 56px; font-weight: 300; text-align: center; font-variant-numeric: tabular-nums; }
+      #timer-display.urgent { color: var(--warning-color, orange); }
+      #timer-display.done { color: var(--error-color, red); }
+
+      #clock { font-size: 32px; font-weight: 300; text-align: center; font-variant-numeric: tabular-nums; }
+      #clock.on { color: var(--success-color, green); }
+      .player { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--divider-color); }
+      .player:last-child { border-bottom: 0; }
+      .player .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .player .score { min-width: 40px; text-align: center; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+      ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+      ol li { display: flex; gap: 8px; padding: 8px 12px; border-radius: 8px; background: var(--secondary-background-color); }
+      ol li.now { background: var(--primary-color); color: var(--text-primary-color, #fff); font-weight: 500; }
+      .pick { text-align: center; }
+      .pick .big { font-size: 22px; font-weight: 500; color: var(--primary-color); }
+    `;
+  }
+
+  _html() {
+    const seg = (group, items, attr) => items
+      .map(([value, label, on]) =>
+        `<ha-button size="small" appearance="${on ? 'filled' : 'outlined'}" data-group="${group}" data-action="${group}" data-${attr}="${value}">${label}</ha-button>`)
+      .join('');
+    return `
+      <header>
+        <ha-menu-button id="menu"></ha-menu-button>
+        <h1>Game Night</h1>
+      </header>
+      <main>
+        <ha-card>
+          <h2><ha-icon icon="mdi:dice-multiple"></ha-icon>Dados</h2>
+          <div class="row">${seg('faces', [[4, 'd4'], [6, 'd6', 1], [8, 'd8'], [10, 'd10'], [12, 'd12'], [20, 'd20']], 'value')}</div>
+          <div class="row">
+            <ha-icon-button label="Menos um dado" data-action="dice-minus"><ha-icon icon="mdi:minus"></ha-icon></ha-icon-button>
+            <span id="dice-count">1</span>
+            <ha-icon-button label="Mais um dado" data-action="dice-plus"><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
+            <span class="grow"></span>
+            <ha-button data-action="roll"><ha-icon slot="start" icon="mdi:dice-6"></ha-icon>Rolar</ha-button>
+          </div>
+          <div class="results" id="dice-results"></div>
+        </ha-card>
+
+        <ha-card>
+          <h2><ha-icon icon="mdi:alphabetical-variant"></ha-icon>Sorteador de letras</h2>
+          <div class="row">${seg('letters', [[1, '1 letra', 1], [2, '2 letras']], 'value')}
+            <span class="grow"></span>
+            <ha-button data-action="draw-letters"><ha-icon slot="start" icon="mdi:shuffle-variant"></ha-icon>Sortear</ha-button>
+          </div>
+          <div class="results" id="letter-results"></div>
+        </ha-card>
+
+        <ha-card>
+          <h2><ha-icon icon="mdi:timer-outline"></ha-icon>Timer</h2>
+          <div class="row">${seg('preset', [[30, '30s'], [60, '1 min', 1], [120, '2 min'], [180, '3 min'], [300, '5 min']], 'value')}</div>
+          <div id="timer-display">01:00</div>
+          <div class="row">
+            <ha-button class="grow" data-action="timer-start"><ha-icon slot="start" icon="mdi:play"></ha-icon>Iniciar</ha-button>
+            <ha-button appearance="outlined" data-action="timer-stop"><ha-icon slot="start" icon="mdi:stop"></ha-icon>Parar</ha-button>
+            <ha-button appearance="outlined" data-action="timer-reset"><ha-icon slot="start" icon="mdi:restore"></ha-icon>Zerar</ha-button>
+          </div>
+        </ha-card>
+
+        <ha-card>
+          <h2><ha-icon icon="mdi:account-group"></ha-icon>Jogadores</h2>
+          <div id="clock">--:--:--</div>
+          <ha-button id="session-btn" data-action="session"></ha-button>
+          <div class="row">
+            <input class="grow" id="player-input" type="text" maxlength="20" placeholder="Nome do jogador">
+            <ha-button id="add-btn" data-action="add-player"><ha-icon slot="start" icon="mdi:account-plus"></ha-icon>Adicionar</ha-button>
+          </div>
+          <div id="players"></div>
+          <div class="row">
+            <span class="muted">Passo:</span>
+            ${seg('step', [[1, '+1', 1], [5, '+5'], [10, '+10']], 'value')}
+            <input id="step-custom" type="number" min="1" max="999" placeholder="…">
+          </div>
+        </ha-card>
+
+        <ha-card>
+          <h2><ha-icon icon="mdi:order-numeric-ascending"></ha-icon>Ordem dos turnos</h2>
+          <div class="row">
+            <ha-button data-action="shuffle"><ha-icon slot="start" icon="mdi:shuffle"></ha-icon>Sortear ordem</ha-button>
+            <ha-button appearance="outlined" id="next-btn" data-action="next-turn"><ha-icon slot="start" icon="mdi:skip-next"></ha-icon>Próximo turno</ha-button>
+          </div>
+          <div id="order"></div>
+        </ha-card>
+
+        <ha-card>
+          <h2><ha-icon icon="mdi:target-account"></ha-icon>Sortear jogador</h2>
+          <div class="row">
+            <ha-button data-action="pick-first"><ha-icon slot="start" icon="mdi:target"></ha-icon>Sortear 1º</ha-button>
+            <ha-button appearance="outlined" id="pick-second-btn" data-action="pick-second" style="display:none">Sortear 2º (sem o 1º)</ha-button>
+          </div>
+          <div id="picks"></div>
+        </ha-card>
+      </main>`;
+  }
+
+  // ── Clicks ────────────────────────────────────────────────────────────────
+
+  _onClick(e) {
+    const el = e.target.closest('[data-action]');
+    if (!el || el.hasAttribute('disabled')) return;
+    const value = el.dataset.value;
+    switch (el.dataset.action) {
+      case 'faces': this._faces = +value; this._choose('faces', el); break;
+      case 'dice-minus': this._diceCount = Math.max(1, this._diceCount - 1); this._$('dice-count').textContent = this._diceCount; break;
+      case 'dice-plus': this._diceCount = Math.min(10, this._diceCount + 1); this._$('dice-count').textContent = this._diceCount; break;
+      case 'roll': this._roll(); break;
+      case 'letters': this._letterCount = +value; this._choose('letters', el); break;
+      case 'draw-letters': this._drawLetters(); break;
+      case 'preset':
+        if (this._timerHandle) break;
+        this._timerSeconds = this._timerLeft = +value;
+        this._choose('preset', el);
+        this._resetTimer();
+        break;
+      case 'timer-start': this._startTimer(); break;
+      case 'timer-stop': this._stopTimer(); break;
+      case 'timer-reset': this._resetTimer(); break;
+      case 'step':
+        this._step = +value;
+        this._$('step-custom').value = '';
+        this._choose('step', el);
+        this._renderPlayers();
+        break;
+      case 'add-player': this._addPlayer(); break;
+      case 'remove-player': this._call('remove_player', { player_name: el.dataset.name }); break;
+      case 'score': this._call('change_score', { player_name: el.dataset.name, delta: +el.dataset.delta }); break;
+      case 'session': this._toggleSession(); break;
+      case 'shuffle': this._call('shuffle_order'); break;
+      case 'next-turn': this._call('next_turn'); break;
+      case 'pick-first': this._pickFirst(); break;
+      case 'pick-second': this._pickSecond(); break;
+    }
+  }
+
+  // ── Shared state ──────────────────────────────────────────────────────────
+
+  _update() {
+    const state = this._hass.states[ENTITY];
+    const usable = state && state.state !== 'unavailable' && state.state !== 'unknown';
+    const next = usable ? state.attributes : null;
+    const key = JSON.stringify(next);
+    if (key === this._lastShared) return;
+    this._lastShared = key;
+    this._game = next
+      ? { players: next.players || [], order: next.order || [], turn: next.turn || 0, started_at: next.started_at || null }
+      : { players: [], order: [], turn: 0, started_at: null };
+    this._renderPlayers();
+    this._renderOrder();
+    this._renderSession();
+    this._pruneFirstPick();
+    if (!next) {
+      this._$('players').innerHTML = `<p class="empty">${ENTITY} não encontrada. A integração Game Night está carregada?</p>`;
+    }
+  }
+
+  _renderPlayers() {
+    const { players, started_at: running } = this._game;
+    const list = this._$('players');
+    if (!players.length) {
+      list.innerHTML = '<p class="empty">Nenhum jogador ainda</p>';
+      return;
+    }
+    list.innerHTML = players.map((p) => `
+      <div class="player">
+        <span class="name" title="${esc(p.name)}">${esc(p.name)}</span>
+        <ha-icon-button label="Tirar pontos" data-action="score" data-name="${esc(p.name)}" data-delta="-${this._step}"><ha-icon icon="mdi:minus"></ha-icon></ha-icon-button>
+        <span class="score">${p.score}</span>
+        <ha-icon-button label="Dar pontos" data-action="score" data-name="${esc(p.name)}" data-delta="${this._step}"><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
+        ${running ? '' : `<ha-icon-button label="Remover jogador" data-action="remove-player" data-name="${esc(p.name)}"><ha-icon icon="mdi:close"></ha-icon></ha-icon-button>`}
+      </div>`).join('');
+  }
+
+  _renderOrder() {
+    const { order, turn } = this._game;
+    this._$('next-btn').toggleAttribute('disabled', !order.length);
+    this._$('order').innerHTML = order.length
+      ? `<ol>${order.map((n, i) => `<li class="${i === turn ? 'now' : ''}"><span>${i + 1}.</span><span>${esc(n)}</span>${i === turn ? '<span class="grow"></span><span>é a vez</span>' : ''}</li>`).join('')}</ol>`
+      : '<p class="empty">Ordem ainda não sorteada</p>';
+  }
+
+  _renderSession() {
+    const running = !!this._game.started_at;
+    const btn = this._$('session-btn');
+    btn.textContent = running ? 'Finalizar sessão' : 'Iniciar sessão';
+    btn.setAttribute('variant', running ? 'danger' : 'success');
+    this._$('player-input').disabled = running;
+    this._$('add-btn').toggleAttribute('disabled', running);
+    this._tickClock();
+  }
+
+  _tickClock() {
+    if (!this._built) return;
+    const el = this._$('clock');
+    const started = this._game.started_at ? Date.parse(this._game.started_at) : NaN;
+    if (Number.isNaN(started)) {
+      el.textContent = '--:--:--';
+      el.classList.remove('on');
+      return;
+    }
+    el.textContent = clock(Math.max(0, Math.floor((Date.now() - started) / 1000)));
+    el.classList.add('on');
+  }
+
+  _addPlayer() {
+    const input = this._$('player-input');
+    const name = input.value.trim();
+    if (!name) return;
+    input.value = '';
+    this._call('add_player', { player_name: name });
+  }
+
+  _toggleSession() {
+    if (!this._game.started_at) {
+      this._call('start_session');
+    } else if (confirm('Finalizar a sessão? Os placares de todos voltam a zero.')) {
+      this._call('end_session');
+    }
+  }
+
+  // ── Dice, letters ─────────────────────────────────────────────────────────
+
+  _roll() {
+    const rolls = Array.from({ length: this._diceCount }, () => rand(this._faces) + 1);
+    const total = rolls.reduce((a, b) => a + b, 0);
+    this._$('dice-results').innerHTML = rolls
+      .map((r, i) => `<div class="tile" style="animation-delay:${i * 0.06}s">${r}</div>`).join('')
+      + (rolls.length > 1 ? `<span class="muted">Total: <strong>${total}</strong></span>` : '');
+  }
+
+  _drawLetters() {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    this._$('letter-results').innerHTML = Array.from({ length: this._letterCount }, (_, i) =>
+      `<div class="tile letter" style="animation-delay:${i * 0.1}s">${alphabet[rand(alphabet.length)]}</div>`).join('');
+  }
+
+  // ── Timer ─────────────────────────────────────────────────────────────────
+
+  _startTimer() {
+    if (this._timerHandle) return;
+    if (this._timerLeft <= 0) this._timerLeft = this._timerSeconds;
+    this._$('timer-display').classList.remove('done');
+    // Count against the clock, not the ticks: a locked screen throttles the ticks.
+    const end = Date.now() + this._timerLeft * 1000;
+    this._timerHandle = setInterval(() => {
+      this._timerLeft = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      this._updateTimerDisplay();
+      if (this._timerLeft <= 0) {
+        this._stopTimer();
+        this._$('timer-display').classList.add('done');
+        this._beep();
+      }
+    }, 250);
+    this._updateTimerDisplay();
+  }
+
+  _stopTimer() {
+    clearInterval(this._timerHandle);
+    this._timerHandle = null;
+    if (this._built) this._$('timer-display').classList.remove('urgent');
+  }
+
+  _resetTimer() {
+    this._stopTimer();
+    this._timerLeft = this._timerSeconds;
+    this._$('timer-display').classList.remove('done');
+    this._updateTimerDisplay();
+  }
+
+  _updateTimerDisplay() {
+    const el = this._$('timer-display');
+    el.textContent = `${pad(Math.floor(this._timerLeft / 60))}:${pad(this._timerLeft % 60)}`;
+    el.classList.toggle('urgent', !!this._timerHandle && this._timerLeft <= 10);
+  }
+
+  _beep() {
+    try {
+      this._audio = this._audio || new (window.AudioContext || window.webkitAudioContext)();
+      const now = this._audio.currentTime;
+      [0, 0.32, 0.64].forEach((offset, i) => {
+        const osc = this._audio.createOscillator();
+        const gain = this._audio.createGain();
+        osc.connect(gain);
+        gain.connect(this._audio.destination);
+        osc.frequency.value = 660 + i * 110;
+        gain.gain.setValueAtTime(0.35, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.28);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.3);
+      });
+    } catch (_) { /* no sound is not an error */ }
+  }
+
+  // ── Pick a player (local) ─────────────────────────────────────────────────
+
+  _pickFirst() {
+    const { players } = this._game;
+    if (!players.length) { this._notify('Adicione jogadores primeiro.'); return; }
+    this._firstPick = players[rand(players.length)].name;
+    this._$('picks').innerHTML = `<div class="pick"><div class="muted">1º sorteado</div><div class="big">${esc(this._firstPick)}</div></div>`;
+    this._$('pick-second-btn').style.display = players.length > 1 ? '' : 'none';
+  }
+
+  _pickSecond() {
+    const pool = this._game.players.filter((p) => p.name !== this._firstPick);
+    if (!pool.length) return;
+    const second = pool[rand(pool.length)].name;
+    this._$('picks').innerHTML = `
+      <div class="pick"><div class="muted">1º sorteado</div><div class="big">${esc(this._firstPick)}</div></div>
+      <div class="pick"><div class="muted">2º sorteado</div><div class="big">${esc(second)}</div></div>`;
+  }
+
+  /** The first pick may have been removed from the game on another phone. */
+  _pruneFirstPick() {
+    if (this._firstPick && !this._game.players.some((p) => p.name === this._firstPick)) {
+      this._firstPick = null;
+      this._$('picks').innerHTML = '';
+      this._$('pick-second-btn').style.display = 'none';
+    }
+  }
+}
+
+customElements.define('game-night-panel', GameNightPanel);

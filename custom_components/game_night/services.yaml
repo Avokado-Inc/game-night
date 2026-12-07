@@ -1,63 +1,61 @@
 add_player:
-  name: Add Player
-  description: >
-    Adds a player to the current Game Night session.
-    If this is a new player, a sensor is automatically created for them.
+  name: Add player
+  description: Adds a player to the shared game. Not allowed while a session is running.
   fields:
     player_name:
-      name: Player Name
-      description: Display name of the player (case-sensitive)
+      name: Player name
+      description: Display name, up to 20 letters.
       required: true
       example: "Alice"
       selector:
         text:
 
-update_score:
-  name: Update Score
-  description: >
-    Sets a player's score for the current session.
-    The score value is absolute (not a delta).
+remove_player:
+  name: Remove player
+  description: Removes a player from the shared game. Not allowed while a session is running.
   fields:
     player_name:
-      name: Player Name
-      description: Name of the player whose score to update
+      name: Player name
+      description: Exact name of the player.
       required: true
       example: "Alice"
       selector:
         text:
-    score:
-      name: Score
-      description: The player's new total score for this session
+
+change_score:
+  name: Change score
+  description: Adds or subtracts points. The score never goes below zero.
+  fields:
+    player_name:
+      name: Player name
+      description: Exact name of the player.
       required: true
-      example: 150
+      example: "Alice"
+      selector:
+        text:
+    delta:
+      name: Points
+      description: Points to add; use a negative number to subtract.
+      required: true
+      example: 5
       selector:
         number:
-          min: 0
-          max: 99999
+          min: -999
+          max: 999
           mode: box
 
+shuffle_order:
+  name: Shuffle turn order
+  description: Draws a new random turn order; the first player gets the first turn.
+
+next_turn:
+  name: Next turn
+  description: Passes the turn to the next player in the order.
+
+start_session:
+  name: Start session
+  description: Starts the session clock. The player list is locked until the session ends.
+
 end_session:
-  name: End Session
-  description: >
-    Saves the current session scores to each player's history,
-    updates sensor states, then clears the session.
-
-reset_session:
-  name: Reset Session
-  description: >
-    Discards the current session without saving any scores.
-    Player history is not affected.
-
-delete_player:
-  name: Delete Player
-  description: >
-    Permanently removes a player and all their history from storage.
-    Their sensor entity is also removed. Admin use only.
-  fields:
-    player_name:
-      name: Player Name
-      description: Exact name of the player to delete
-      required: true
-      example: "Alice"
-      selector:
-        text:
+  name: End session
+  description: Stops the session clock and sets every score back to zero.

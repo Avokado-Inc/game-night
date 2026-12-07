@@ -1,165 +1,117 @@
-"""
-Game Night integration for Home Assistant — updated etapa 3.
+"""Game Night: a sidebar panel for board games, shared between the phones.
 
 Services:
-  game_night.add_player      — add a player to the current session
-  game_night.update_score    — set a player's score (auto-adds to session if absent)
-  game_night.end_session     — save + clear session
-  game_night.reset_session   — discard session without saving
-  game_night.delete_player   — permanently delete a player and their sensor (admin)
+  game_night.add_player      add a player
+  game_night.remove_player   remove a player
+  game_night.change_score    add or subtract points (delta)
+  game_night.shuffle_order   draw a new turn order
+  game_night.next_turn       pass the turn to the next player
+  game_night.start_session   start the session clock (locks the player list)
+  game_night.end_session     stop the clock and zero the scores
 """
 
-import logging
+from collections.abc import Callable
+from pathlib import Path
 
 import voluptuous as vol
-from homeassistant.components.frontend import async_register_built_in_panel
+from homeassistant.components.frontend import async_register_built_in_panel, async_remove_panel
+from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
-from homeassistant.helpers import config_validation as cv, entity_registry as er
-from homeassistant.helpers.discovery import async_load_platform
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
 from .coordinator import GameNightCoordinator
-from .sensor import GameNightPlayerSensor
+from .game import Game, GameError
 
-_LOGGER = logging.getLogger(__name__)
+DOMAIN = "game_night"
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+PLATFORMS = ["sensor"]
 
-DOMAIN          = "game_night"
-PANEL_URL       = "game-night"
-PANEL_TITLE     = "Game Night"
-PANEL_ICON      = "mdi:dice-multiple"
+PANEL_URL = "game-night"
 PANEL_COMPONENT = "game-night-panel"
-PANEL_JS        = "game-night-panel.js"
+JS_URL = "/game_night_static/game-night-panel.js"
+JS_FILE = Path(__file__).parent / "frontend" / "game-night-panel.js"
 
-SERVICE_ADD_PLAYER    = "add_player"
-SERVICE_UPDATE_SCORE  = "update_score"
-SERVICE_END_SESSION   = "end_session"
-SERVICE_RESET_SESSION = "reset_session"
-SERVICE_DELETE_PLAYER = "delete_player"
-
-ADD_PLAYER_SCHEMA = vol.Schema({vol.Required("player_name"): cv.string})
-
-UPDATE_SCORE_SCHEMA = vol.Schema({
-    vol.Required("player_name"): cv.string,
-    vol.Required("score"): vol.Coerce(int),
-})
-
-DELETE_PLAYER_SCHEMA = vol.Schema({vol.Required("player_name"): cv.string})
-
+NAME_SCHEMA = vol.Schema({vol.Required("player_name"): cv.string})
+SCORE_SCHEMA = vol.Schema(
+    {
+        vol.Required("player_name"): cv.string,
+        vol.Required("delta"): vol.All(vol.Coerce(int), vol.Range(min=-999, max=999)),
+    }
+)
 EMPTY_SCHEMA = vol.Schema({})
+
+# service name -> (schema, what it does to the game)
+SERVICES: dict[str, tuple[vol.Schema, Callable[[Game, dict], None]]] = {
+    "add_player": (NAME_SCHEMA, lambda g, d: g.add_player(d["player_name"])),
+    "remove_player": (NAME_SCHEMA, lambda g, d: g.remove_player(d["player_name"])),
+    "change_score": (SCORE_SCHEMA, lambda g, d: g.change_score(d["player_name"], d["delta"])),
+    "shuffle_order": (EMPTY_SCHEMA, lambda g, d: g.shuffle_order()),
+    "next_turn": (EMPTY_SCHEMA, lambda g, d: g.next_turn()),
+    "start_session": (EMPTY_SCHEMA, lambda g, d: g.start_session(dt_util.utcnow().isoformat())),
+    "end_session": (EMPTY_SCHEMA, lambda g, d: g.end_session()),
+}
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    hass.data.setdefault(DOMAIN, {
-        "coordinator":       None,
-        "sensors":           {},
-        "async_add_sensor":  None,
-    })
+    # The panel's JS lives inside this integration, so installing the integration is enough.
+    # A static path can't be removed again, so it is registered once, here.
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(JS_URL, str(JS_FILE), cache_headers=False)]
+    )
+    return True
 
+
+async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = GameNightCoordinator(hass)
     await coordinator.async_load()
-    hass.data[DOMAIN]["coordinator"] = coordinator
+    hass.data[DOMAIN] = coordinator
 
     async_register_built_in_panel(
         hass,
         component_name="custom",
-        sidebar_title=PANEL_TITLE,
-        sidebar_icon=PANEL_ICON,
+        sidebar_title="Game Night",
+        sidebar_icon="mdi:dice-multiple",
         frontend_url_path=PANEL_URL,
         config={
             "_panel_custom": {
                 "name": PANEL_COMPONENT,
-                "js_url": f"/local/{PANEL_JS}",
+                # the version in the URL makes phones fetch the new file after an update
+                "js_url": f"{JS_URL}?v={(await async_get_integration(hass, DOMAIN)).version}",
                 "embed_iframe": False,
-                "trust_external_script": True,
+                "trust_external_script": False,
             }
         },
         require_admin=False,
     )
-    _LOGGER.info("Game Night: panel registered at /%s", PANEL_URL)
 
-    hass.async_create_task(async_load_platform(hass, "sensor", DOMAIN, {}, config))
-    _register_services(hass)
+    for name, (schema, action) in SERVICES.items():
+        hass.services.async_register(DOMAIN, name, _handler(coordinator, action), schema=schema)
+
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 
-def _register_services(hass: HomeAssistant) -> None:
-
-    async def handle_add_player(call: ServiceCall) -> None:
-        coordinator: GameNightCoordinator = hass.data[DOMAIN]["coordinator"]
-        player_name: str = call.data["player_name"].strip()
-        if not player_name:
-            _LOGGER.error("Game Night: add_player called with empty name")
-            return
-
-        is_new = coordinator.add_player(player_name)
-
-        if is_new:
-            sensor = GameNightPlayerSensor(coordinator, player_name)
-            hass.data[DOMAIN]["sensors"][player_name] = sensor
-            add_entities = hass.data[DOMAIN].get("async_add_sensor")
-            if add_entities:
-                add_entities([sensor], update_before_add=True)
-            else:
-                _LOGGER.warning("Game Night: sensor platform not ready yet for '%s'", player_name)
-        else:
-            _push_sensor_update(hass, player_name)
-
-        _LOGGER.info("Game Night: '%s' added to session (new=%s)", player_name, is_new)
-
-    async def handle_update_score(call: ServiceCall) -> None:
-        coordinator: GameNightCoordinator = hass.data[DOMAIN]["coordinator"]
-        player_name: str = call.data["player_name"].strip()
-        score: int = call.data["score"]
-
-        # coordinator.update_score now handles auto-adding gracefully
-        coordinator.update_score(player_name, score)
-        _push_sensor_update(hass, player_name)
-
-    async def handle_end_session(call: ServiceCall) -> None:
-        coordinator: GameNightCoordinator = hass.data[DOMAIN]["coordinator"]
-        saved = await coordinator.async_end_session()
-        for player_name in saved:
-            _push_sensor_update(hass, player_name)
-        coordinator.reset_session()
-        _LOGGER.info("Game Night: session ended, %d player(s) saved", len(saved))
-
-    async def handle_reset_session(call: ServiceCall) -> None:
-        coordinator: GameNightCoordinator = hass.data[DOMAIN]["coordinator"]
-        players_in_session = list(coordinator.session_players)
-        coordinator.reset_session()
-        for player_name in players_in_session:
-            _push_sensor_update(hass, player_name)
-
-    async def handle_delete_player(call: ServiceCall) -> None:
-        coordinator: GameNightCoordinator = hass.data[DOMAIN]["coordinator"]
-        player_name: str = call.data["player_name"].strip()
-
-        found = await coordinator.async_delete_player(player_name)
-
-        if not found:
-            _LOGGER.warning("Game Night: delete_player — '%s' not found", player_name)
-            return
-
-        # Remove sensor from entity registry so it disappears without a restart
-        sensor: GameNightPlayerSensor | None = hass.data[DOMAIN]["sensors"].pop(player_name, None)
-        if sensor:
-            registry = er.async_get(hass)
-            entry = registry.async_get(sensor.entity_id)
-            if entry:
-                registry.async_remove(sensor.entity_id)
-                _LOGGER.info("Game Night: entity '%s' removed from registry", sensor.entity_id)
-
-        _LOGGER.info("Game Night: player '%s' permanently deleted", player_name)
-
-    hass.services.async_register(DOMAIN, SERVICE_ADD_PLAYER,    handle_add_player,    schema=ADD_PLAYER_SCHEMA)
-    hass.services.async_register(DOMAIN, SERVICE_UPDATE_SCORE,  handle_update_score,  schema=UPDATE_SCORE_SCHEMA)
-    hass.services.async_register(DOMAIN, SERVICE_END_SESSION,   handle_end_session,   schema=EMPTY_SCHEMA)
-    hass.services.async_register(DOMAIN, SERVICE_RESET_SESSION, handle_reset_session, schema=EMPTY_SCHEMA)
-    hass.services.async_register(DOMAIN, SERVICE_DELETE_PLAYER, handle_delete_player, schema=DELETE_PLAYER_SCHEMA)
-    _LOGGER.info("Game Night: services registered")
+async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
+    async_remove_panel(hass, PANEL_URL)
+    for name in SERVICES:
+        hass.services.async_remove(DOMAIN, name)
+    hass.data.pop(DOMAIN, None)
+    return True
 
 
-def _push_sensor_update(hass: HomeAssistant, player_name: str) -> None:
-    sensor: GameNightPlayerSensor | None = hass.data[DOMAIN]["sensors"].get(player_name)
-    if sensor:
-        sensor.push_update()
+def _handler(coordinator: GameNightCoordinator, action: Callable[[Game, dict], None]):
+    async def handle(call: ServiceCall) -> None:
+        try:
+            action(coordinator.game, call.data)
+        except GameError as err:
+            raise ServiceValidationError(str(err)) from err
+        coordinator.async_changed()
+
+    return handle
