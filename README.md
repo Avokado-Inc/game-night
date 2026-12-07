@@ -56,6 +56,15 @@ saved, so it survives a restart. The attributes are not written to the recorder 
 | `game_night.start_session` | start the clock and lock the player list |
 | `game_night.end_session` | stop the clock and zero every score |
 
+## Known limits
+
+- **Dice, letters, the timer and "pick a player" are not shared.** Each phone has its own. They
+  are only on the phone that used them, so nobody else sees a roll or hears the timer.
+- **The timer stops when a phone leaves the panel.** Opening another Home Assistant page, closing
+  the app or leaving it in the background for a while removes the panel from that phone, and the
+  timer is gone. The phone has to start it again. The shared players, scores, turn order and
+  session clock are not affected, because they live in Home Assistant.
+
 ## Tests
 
 ```bash
