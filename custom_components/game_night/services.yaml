@@ -44,17 +44,13 @@ change_score:
           max: 999
           mode: box
 
-shuffle_order:
-  name: Shuffle turn order
-  description: Draws a new random turn order; the first player gets the first turn. Only while a session is running.
-
 next_turn:
   name: Next turn
   description: Passes the turn to the next player in the order. Only while a session is running.
 
 start_session:
   name: Start session
-  description: Starts the session clock. The player list is locked until the session ends.
+  description: Starts the session clock and draws a random turn order. The player list is locked until the session ends.
 
 end_session:
   name: End session

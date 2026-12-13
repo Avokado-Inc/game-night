@@ -4,9 +4,8 @@ Services:
   game_night.add_player      add a player
   game_night.remove_player   remove a player
   game_night.change_score    add or subtract points (delta)
-  game_night.shuffle_order   draw a new turn order (only while a session runs)
   game_night.next_turn       pass the turn to the next player (only while a session runs)
-  game_night.start_session   start the session clock (locks the player list)
+  game_night.start_session   start the clock, lock the player list, draw the turn order
   game_night.end_session     stop the clock, zero the scores and clear the turn order
 """
 
@@ -50,7 +49,6 @@ SERVICES: dict[str, tuple[vol.Schema, Callable[[Game, dict], None]]] = {
     "add_player": (NAME_SCHEMA, lambda g, d: g.add_player(d["player_name"])),
     "remove_player": (NAME_SCHEMA, lambda g, d: g.remove_player(d["player_name"])),
     "change_score": (SCORE_SCHEMA, lambda g, d: g.change_score(d["player_name"], d["delta"])),
-    "shuffle_order": (EMPTY_SCHEMA, lambda g, d: g.shuffle_order()),
     "next_turn": (EMPTY_SCHEMA, lambda g, d: g.next_turn()),
     "start_session": (EMPTY_SCHEMA, lambda g, d: g.start_session(dt_util.utcnow().isoformat())),
     "end_session": (EMPTY_SCHEMA, lambda g, d: g.end_session()),

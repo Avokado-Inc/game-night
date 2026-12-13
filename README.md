@@ -12,7 +12,7 @@ order and session clock are shared live.
 | Letters | 1 or 2 random letters (for STOP-style games) | each phone |
 | Timer | 30 s, 1, 2, 3 or 5 min, with a beep | each phone |
 | Players and scores | up to 10 players, score step +1, +5, +10 or your own | **all phones** |
-| Turn order | during a session, shuffle the order, then pass the turn | **all phones** |
+| Turn order | drawn when the session starts, then pass the turn | **all phones** |
 | Session clock | start and end a session; the player list locks while it runs | **all phones** |
 | Pick a player | a random first (and second) player | each phone |
 
@@ -51,9 +51,8 @@ saved, so it survives a restart. The attributes are not written to the recorder 
 | `game_night.add_player` | add a player (not while a session runs) |
 | `game_night.remove_player` | remove a player (not while a session runs) |
 | `game_night.change_score` | add or subtract points; never below zero |
-| `game_night.shuffle_order` | draw a new turn order (only while a session runs) |
 | `game_night.next_turn` | pass the turn to the next player (only while a session runs) |
-| `game_night.start_session` | start the clock and lock the player list |
+| `game_night.start_session` | start the clock, lock the player list and draw the turn order |
 | `game_night.end_session` | stop the clock, zero every score and clear the turn order |
 
 ## Known limits

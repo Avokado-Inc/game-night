@@ -213,7 +213,6 @@ class GameNightPanel extends HTMLElement {
           </div>
           <div id="players"></div>
           <div class="row">
-            <ha-button id="shuffle-btn" data-action="shuffle"><ha-icon slot="start" icon="mdi:shuffle"></ha-icon>Sortear ordem</ha-button>
             <ha-button appearance="outlined" id="next-btn" data-action="next-turn"><ha-icon slot="start" icon="mdi:skip-next"></ha-icon>Próximo turno</ha-button>
           </div>
           <div class="row">
@@ -266,7 +265,6 @@ class GameNightPanel extends HTMLElement {
       case 'remove-player': this._call('remove_player', { player_name: el.dataset.name }); break;
       case 'score': this._call('change_score', { player_name: el.dataset.name, delta: +el.dataset.delta }); break;
       case 'session': this._toggleSession(); break;
-      case 'shuffle': this._call('shuffle_order'); break;
       case 'next-turn': this._call('next_turn'); break;
       case 'pick-first': this._pickFirst(); break;
       case 'pick-second': this._pickSecond(); break;
@@ -300,7 +298,7 @@ class GameNightPanel extends HTMLElement {
       list.innerHTML = '<p class="empty">Nenhum jogador ainda</p>';
       return;
     }
-    // Once the order is drawn, the list is shown in turn order.
+    // During a session the list is shown in turn order.
     const drawn = running && order.length > 0;
     const rows = drawn ? order.map((n) => players.find((p) => p.name === n)).filter(Boolean) : players;
     list.innerHTML = rows.map((p, i) => `
@@ -321,7 +319,6 @@ class GameNightPanel extends HTMLElement {
     btn.setAttribute('variant', running ? 'danger' : 'success');
     this._$('player-input').disabled = running;
     this._$('add-btn').toggleAttribute('disabled', running);
-    this._$('shuffle-btn').toggleAttribute('disabled', !running);
     this._$('next-btn').toggleAttribute('disabled', !running || !this._game.order.length);
     this._tickClock();
   }

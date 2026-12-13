@@ -84,25 +84,9 @@ class PlayerTests(unittest.TestCase):
 
 
 class TurnTests(unittest.TestCase):
-    def test_shuffle_keeps_everyone_and_resets_turn(self):
-        g = make("Ana", "Beto", "Caio", "Dani")
-        g.start_session(NOW)
-        g.shuffle_order(random.Random(1))
-        g.next_turn()
-        g.shuffle_order(random.Random(2))
-        self.assertEqual(sorted(g.order), ["Ana", "Beto", "Caio", "Dani"])
-        self.assertEqual(g.turn, 0)
-
-    def test_shuffle_needs_a_session(self):
-        g = make("Ana", "Beto")
-        with self.assertRaises(GameError):
-            g.shuffle_order()
-        self.assertEqual(g.order, [])
-
     def test_next_turn_wraps_around(self):
         g = make("Ana", "Beto", "Caio")
         g.start_session(NOW)
-        g.shuffle_order()
         seen = []
         for _ in range(4):
             seen.append(g.turn)
@@ -110,9 +94,9 @@ class TurnTests(unittest.TestCase):
         self.assertEqual(seen, [0, 1, 2, 0])
         self.assertEqual(g.turn, 1)
 
-    def test_next_turn_needs_an_order(self):
-        g = make("Ana")
-        g.start_session(NOW)
+    def test_next_turn_without_an_order_is_refused(self):
+        # a session saved before the order was drawn at the start
+        g = Game.from_dict({**make("Ana", "Beto").to_dict(), "started_at": NOW})
         with self.assertRaises(GameError):
             g.next_turn()
 
@@ -145,16 +129,16 @@ class SessionTests(unittest.TestCase):
         g.change_score("Ana", 3)  # scoring still works
         self.assertEqual(g.players[0]["score"], 3)
 
-    def test_start_drops_an_order_left_in_a_saved_game(self):
-        g = make("Ana", "Beto")
-        g.order, g.turn = ["Beto", "Ana"], 1
-        g.start_session(NOW)
-        self.assertEqual((g.order, g.turn), ([], 0))
+    def test_start_draws_an_order_with_everyone(self):
+        g = make("Ana", "Beto", "Caio", "Dani")
+        g.order, g.turn = ["Ana"], 0  # left over in a saved game
+        g.start_session(NOW, random.Random(1))
+        self.assertEqual(sorted(g.order), ["Ana", "Beto", "Caio", "Dani"])
+        self.assertEqual(g.turn, 0)
 
     def test_end_zeroes_scores_clears_the_order_and_keeps_players(self):
         g = make("Ana", "Beto")
         g.start_session(NOW)
-        g.shuffle_order()
         g.next_turn()
         g.change_score("Ana", 7)
         g.end_session()
@@ -172,8 +156,7 @@ class SessionTests(unittest.TestCase):
 class StorageTests(unittest.TestCase):
     def test_round_trip(self):
         g = make("Ana", "Beto")
-        g.start_session(NOW)
-        g.shuffle_order(random.Random(3))
+        g.start_session(NOW, random.Random(3))
         g.next_turn()
         g.change_score("Beto", 4)
         copy = Game.from_dict(g.to_dict())
