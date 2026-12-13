@@ -151,9 +151,9 @@ class GameNightPanel extends HTMLElement {
       .player:last-child { border-bottom: 0; }
       .player .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .player .score { min-width: 40px; text-align: center; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
-      ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-      ol li { display: flex; gap: 8px; padding: 8px 12px; border-radius: 8px; background: var(--secondary-background-color); }
-      ol li.now { background: var(--primary-color); color: var(--text-primary-color, #fff); font-weight: 500; }
+      .player.now { background: var(--primary-color); color: var(--text-primary-color, #fff); font-weight: 500;
+                    border-radius: 8px; padding-left: 8px; }
+      .player .turn { display: block; font-size: 12px; }
       .pick { text-align: center; }
       .pick .big { font-size: 22px; font-weight: 500; color: var(--primary-color); }
     `;
@@ -213,19 +213,14 @@ class GameNightPanel extends HTMLElement {
           </div>
           <div id="players"></div>
           <div class="row">
+            <ha-button id="shuffle-btn" data-action="shuffle"><ha-icon slot="start" icon="mdi:shuffle"></ha-icon>Sortear ordem</ha-button>
+            <ha-button appearance="outlined" id="next-btn" data-action="next-turn"><ha-icon slot="start" icon="mdi:skip-next"></ha-icon>Próximo turno</ha-button>
+          </div>
+          <div class="row">
             <span class="muted">Passo:</span>
             ${seg('step', [[1, '+1', 1], [5, '+5'], [10, '+10']], 'value')}
             <input id="step-custom" type="number" min="1" max="999" placeholder="…">
           </div>
-        </ha-card>
-
-        <ha-card>
-          <h2><ha-icon icon="mdi:order-numeric-ascending"></ha-icon>Ordem dos turnos</h2>
-          <div class="row">
-            <ha-button data-action="shuffle"><ha-icon slot="start" icon="mdi:shuffle"></ha-icon>Sortear ordem</ha-button>
-            <ha-button appearance="outlined" id="next-btn" data-action="next-turn"><ha-icon slot="start" icon="mdi:skip-next"></ha-icon>Próximo turno</ha-button>
-          </div>
-          <div id="order"></div>
         </ha-card>
 
         <ha-card>
@@ -291,7 +286,6 @@ class GameNightPanel extends HTMLElement {
       ? { players: next.players || [], order: next.order || [], turn: next.turn || 0, started_at: next.started_at || null }
       : { players: [], order: [], turn: 0, started_at: null };
     this._renderPlayers();
-    this._renderOrder();
     this._renderSession();
     this._pruneFirstPick();
     if (!next) {
@@ -300,28 +294,24 @@ class GameNightPanel extends HTMLElement {
   }
 
   _renderPlayers() {
-    const { players, started_at: running } = this._game;
+    const { players, order, turn, started_at: running } = this._game;
     const list = this._$('players');
     if (!players.length) {
       list.innerHTML = '<p class="empty">Nenhum jogador ainda</p>';
       return;
     }
-    list.innerHTML = players.map((p) => `
-      <div class="player">
-        <span class="name" title="${esc(p.name)}">${esc(p.name)}</span>
+    // Once the order is drawn, the list is shown in turn order.
+    const drawn = running && order.length > 0;
+    const rows = drawn ? order.map((n) => players.find((p) => p.name === n)).filter(Boolean) : players;
+    list.innerHTML = rows.map((p, i) => `
+      <div class="player${drawn && i === turn ? ' now' : ''}">
+        ${drawn ? `<span>${i + 1}.</span>` : ''}
+        <span class="name" title="${esc(p.name)}">${esc(p.name)}${drawn && i === turn ? '<span class="turn">é a vez</span>' : ''}</span>
         <ha-icon-button label="Tirar pontos" data-action="score" data-name="${esc(p.name)}" data-delta="-${this._step}"><ha-icon icon="mdi:minus"></ha-icon></ha-icon-button>
         <span class="score">${p.score}</span>
         <ha-icon-button label="Dar pontos" data-action="score" data-name="${esc(p.name)}" data-delta="${this._step}"><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
         ${running ? '' : `<ha-icon-button label="Remover jogador" data-action="remove-player" data-name="${esc(p.name)}"><ha-icon icon="mdi:close"></ha-icon></ha-icon-button>`}
       </div>`).join('');
-  }
-
-  _renderOrder() {
-    const { order, turn } = this._game;
-    this._$('next-btn').toggleAttribute('disabled', !order.length);
-    this._$('order').innerHTML = order.length
-      ? `<ol>${order.map((n, i) => `<li class="${i === turn ? 'now' : ''}"><span>${i + 1}.</span><span>${esc(n)}</span>${i === turn ? '<span class="grow"></span><span>é a vez</span>' : ''}</li>`).join('')}</ol>`
-      : '<p class="empty">Ordem ainda não sorteada</p>';
   }
 
   _renderSession() {
@@ -331,6 +321,8 @@ class GameNightPanel extends HTMLElement {
     btn.setAttribute('variant', running ? 'danger' : 'success');
     this._$('player-input').disabled = running;
     this._$('add-btn').toggleAttribute('disabled', running);
+    this._$('shuffle-btn').toggleAttribute('disabled', !running);
+    this._$('next-btn').toggleAttribute('disabled', !running || !this._game.order.length);
     this._tickClock();
   }
 
@@ -358,7 +350,7 @@ class GameNightPanel extends HTMLElement {
   _toggleSession() {
     if (!this._game.started_at) {
       this._call('start_session');
-    } else if (confirm('Finalizar a sessão? Os placares de todos voltam a zero.')) {
+    } else if (confirm('Finalizar a sessão? Os placares de todos voltam a zero e a ordem dos turnos é apagada.')) {
       this._call('end_session');
     }
   }

@@ -4,10 +4,10 @@ Services:
   game_night.add_player      add a player
   game_night.remove_player   remove a player
   game_night.change_score    add or subtract points (delta)
-  game_night.shuffle_order   draw a new turn order
-  game_night.next_turn       pass the turn to the next player
+  game_night.shuffle_order   draw a new turn order (only while a session runs)
+  game_night.next_turn       pass the turn to the next player (only while a session runs)
   game_night.start_session   start the session clock (locks the player list)
-  game_night.end_session     stop the clock and zero the scores
+  game_night.end_session     stop the clock, zero the scores and clear the turn order
 """
 
 from collections.abc import Callable

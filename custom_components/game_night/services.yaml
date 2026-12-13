@@ -46,11 +46,11 @@ change_score:
 
 shuffle_order:
   name: Shuffle turn order
-  description: Draws a new random turn order; the first player gets the first turn.
+  description: Draws a new random turn order; the first player gets the first turn. Only while a session is running.
 
 next_turn:
   name: Next turn
-  description: Passes the turn to the next player in the order.
+  description: Passes the turn to the next player in the order. Only while a session is running.
 
 start_session:
   name: Start session
@@ -58,4 +58,4 @@ start_session:
 
 end_session:
   name: End session
-  description: Stops the session clock and sets every score back to zero.
+  description: Stops the session clock, sets every score back to zero and clears the turn order.

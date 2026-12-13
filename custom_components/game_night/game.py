@@ -94,14 +94,16 @@ class Game:
     # ── Turn order ────────────────────────────────────────────────────────────
 
     def shuffle_order(self, rng: random.Random | None = None) -> None:
-        if not self.players:
-            raise GameError("Adicione jogadores primeiro.")
+        if not self.started_at:
+            raise GameError("Inicie a sessão antes de sortear a ordem.")
         names = [p["name"] for p in self.players]
         (rng or random).shuffle(names)
         self.order = names
         self.turn = 0
 
     def next_turn(self) -> None:
+        if not self.started_at:
+            raise GameError("Inicie a sessão antes de passar o turno.")
         if not self.order:
             raise GameError("Sorteie a ordem dos turnos primeiro.")
         self.turn = (self.turn + 1) % len(self.order)
@@ -113,12 +115,14 @@ class Game:
             raise GameError("A sessão já está em andamento.")
         if not self.players:
             raise GameError("Adicione pelo menos um jogador antes de iniciar a sessão.")
+        self._clear_order()  # a saved game may still hold an order drawn outside a session
         self.started_at = now_iso
 
     def end_session(self) -> None:
-        """Stop the clock and zero the scores. Players and turn order stay."""
+        """Stop the clock, zero the scores and clear the turn order. Players stay."""
         if not self.started_at:
             raise GameError("Não há sessão em andamento.")
         self.started_at = None
         for player in self.players:
             player["score"] = 0
+        self._clear_order()
