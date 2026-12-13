@@ -391,7 +391,9 @@ class GameNightPanel extends HTMLElement {
   _stopTimer() {
     clearInterval(this._timerHandle);
     this._timerHandle = null;
-    if (this._built) this._$('timer-display').classList.remove('urgent');
+    if (!this._built) return;
+    this._$('timer-display').classList.remove('urgent');
+    this._updateTimerButtons();
   }
 
   _resetTimer() {
@@ -405,6 +407,16 @@ class GameNightPanel extends HTMLElement {
     const el = this._$('timer-display');
     el.textContent = `${pad(Math.floor(this._timerLeft / 60))}:${pad(this._timerLeft % 60)}`;
     el.classList.toggle('urgent', !!this._timerHandle && this._timerLeft <= 10);
+    this._updateTimerButtons();
+  }
+
+  /** Only the buttons that would do something are enabled. */
+  _updateTimerButtons() {
+    const running = !!this._timerHandle;
+    const disable = (selector, off) => this._root.querySelectorAll(selector).forEach((b) => b.toggleAttribute('disabled', off));
+    disable('[data-action="preset"], [data-action="timer-start"]', running);
+    disable('[data-action="timer-stop"]', !running);
+    disable('[data-action="timer-reset"]', !running && this._timerLeft === this._timerSeconds);
   }
 
   _beep() {
