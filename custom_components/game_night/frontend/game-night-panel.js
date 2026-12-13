@@ -112,12 +112,13 @@ class GameNightPanel extends HTMLElement {
 
   _css() {
     return `
-      :host { display: block; background: var(--primary-background-color); color: var(--primary-text-color);
-              min-height: 100%; font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit)); }
-      header { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px;
+      :host { display: block; background: var(--lovelace-background, var(--primary-background-color)); color: var(--primary-text-color);
+              min-height: 100dvh; font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit)); }
+      header { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; box-sizing: border-box;
+               border-bottom: var(--app-header-border-bottom, 1px solid var(--divider-color));
                background: var(--app-header-background-color, var(--primary-color));
                color: var(--app-header-text-color, var(--text-primary-color, #fff)); }
-      header h1 { font-size: 20px; font-weight: 400; margin: 0; }
+      header h1 { font-size: 20px; font-weight: 400; margin: 0; margin-inline-start: 12px; }
       main { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;
              padding: 16px; max-width: 1200px; margin: 0 auto; box-sizing: border-box; }
       ha-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
