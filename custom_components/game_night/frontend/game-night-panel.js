@@ -199,7 +199,7 @@ class GameNightPanel extends HTMLElement {
           <div id="timer-display">01:00</div>
           <div class="row">
             <ha-button class="grow" data-action="timer-start"><ha-icon slot="start" icon="mdi:play"></ha-icon>Iniciar</ha-button>
-            <ha-button appearance="outlined" data-action="timer-stop"><ha-icon slot="start" icon="mdi:stop"></ha-icon>Parar</ha-button>
+            <ha-button appearance="outlined" data-action="timer-stop"><ha-icon slot="start" icon="mdi:pause"></ha-icon>Pausar</ha-button>
             <ha-button appearance="outlined" data-action="timer-reset"><ha-icon slot="start" icon="mdi:restore"></ha-icon>Zerar</ha-button>
           </div>
         </ha-card>
