@@ -2,12 +2,95 @@
   "config": {
     "step": {
       "user": {
-        "title": "Game Night",
-        "description": "Adiciona o painel Game Night à barra lateral. Não há nada para configurar."
+        "title": "Noite de Jogos",
+        "description": "Adiciona o painel Noite de Jogos à barra lateral. Não há nada para configurar."
       }
     },
     "abort": {
-      "single_instance_allowed": "O Game Night já está configurado."
+      "single_instance_allowed": "A Noite de Jogos já está configurada."
+    }
+  },
+  "exceptions": {
+    "unknown_player": {
+      "message": "Jogador desconhecido: {name}"
+    },
+    "empty_name": {
+      "message": "O nome do jogador está vazio."
+    },
+    "name_too_long": {
+      "message": "O nome pode ter no máximo {max} letras."
+    },
+    "players_locked": {
+      "message": "Não dá para mudar os jogadores com a sessão em andamento."
+    },
+    "too_many_players": {
+      "message": "No máximo {max} jogadores."
+    },
+    "duplicate_player": {
+      "message": "{name} já está no jogo."
+    },
+    "turn_needs_session": {
+      "message": "Inicie a sessão antes de passar o turno."
+    },
+    "no_turn_order": {
+      "message": "Sem ordem de turnos: finalize a sessão e inicie outra."
+    },
+    "session_running": {
+      "message": "A sessão já está em andamento."
+    },
+    "no_players": {
+      "message": "Adicione pelo menos um jogador antes de iniciar a sessão."
+    },
+    "no_session": {
+      "message": "Não há sessão em andamento."
+    }
+  },
+  "services": {
+    "add_player": {
+      "name": "Adicionar jogador",
+      "description": "Adiciona um jogador ao jogo compartilhado. Não é permitido com a sessão em andamento.",
+      "fields": {
+        "player_name": {
+          "name": "Nome do jogador",
+          "description": "Nome de exibição, até 20 letras."
+        }
+      }
+    },
+    "remove_player": {
+      "name": "Remover jogador",
+      "description": "Remove um jogador do jogo compartilhado. Não é permitido com a sessão em andamento.",
+      "fields": {
+        "player_name": {
+          "name": "Nome do jogador",
+          "description": "Nome exato do jogador."
+        }
+      }
+    },
+    "change_score": {
+      "name": "Alterar pontuação",
+      "description": "Soma ou subtrai pontos. A pontuação nunca fica abaixo de zero.",
+      "fields": {
+        "player_name": {
+          "name": "Nome do jogador",
+          "description": "Nome exato do jogador."
+        },
+        "delta": {
+          "name": "Pontos",
+          "description": "Pontos a somar; use um número negativo para subtrair."
+        }
+      }
+    },
+    "next_turn": {
+      "name": "Próximo turno",
+      "description": "Passa a vez ao próximo jogador da ordem. Só com a sessão em andamento."
+    },
+    "start_session": {
+      "name": "Iniciar sessão",
+      "description": "Inicia o relógio da sessão e sorteia a ordem dos turnos. A lista de jogadores fica travada até a sessão terminar."
+    },
+    "end_session": {
+      "name": "Finalizar sessão",
+      "description": "Para o relógio da sessão, zera todas as pontuações e apaga a ordem dos turnos."
     }
   }
 }

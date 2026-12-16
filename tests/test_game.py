@@ -185,5 +185,27 @@ class StorageTests(unittest.TestCase):
                     Game.from_dict(data)
 
 
+class TranslationTests(unittest.TestCase):
+    """Every error key in game.py has a message in every language, with matching placeholders."""
+
+    ROOT = Path(__file__).parent.parent / "custom_components" / "game_night"
+
+    def test_error_keys_are_translated(self):
+        import json
+        import re
+
+        keys = set(re.findall(r'GameError\(\s*f?"[^"]*",\s*"(\w+)"', (self.ROOT / "game.py").read_text()))
+        self.assertTrue(keys)
+        for lang in ("en", "pt-BR"):
+            messages = json.loads((self.ROOT / "translations" / f"{lang}.json").read_text())["exceptions"]
+            self.assertEqual(keys, set(messages), lang)
+
+    def test_error_carries_key_and_placeholders(self):
+        with self.assertRaises(GameError) as ctx:
+            make("Ana").add_player("ana")
+        self.assertEqual(ctx.exception.key, "duplicate_player")
+        self.assertEqual(ctx.exception.placeholders, {"name": "ana"})
+
+
 if __name__ == "__main__":
     unittest.main()

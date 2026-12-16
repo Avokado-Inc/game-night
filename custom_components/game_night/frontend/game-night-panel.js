@@ -18,11 +18,54 @@ const pad = (n) => String(n).padStart(2, '0');
 const clock = (secs) => `${pad(Math.floor(secs / 3600))}:${pad(Math.floor((secs % 3600) / 60))}:${pad(secs % 60)}`;
 const rand = (n) => Math.floor(Math.random() * n);
 
+// ── Translations ────────────────────────────────────────────────────────────
+// The panel follows the language the user chose in Home Assistant (hass.language).
+// To add a language: add a block here (and one in translations/ and TITLES in __init__.py).
+const STRINGS = {
+  en: {
+    title: 'Game Night',
+    dice: 'Dice', roll: 'Roll', diceMinus: 'One die less', dicePlus: 'One die more',
+    letters: 'Letter picker', letters1: '1 letter', letters2: '2 letters', drawLetters: 'Draw',
+    timer: 'Timer', min1: '1 min', min2: '2 min', min3: '3 min', min5: '5 min',
+    start: 'Start', pause: 'Pause', reset: 'Reset',
+    players: 'Players', playerName: 'Player name', add: 'Add', nextTurn: 'Next turn',
+    step: 'Step:', startSession: 'Start session', endSession: 'End session',
+    scoreMinus: 'Remove points', scorePlus: 'Add points', removePlayer: 'Remove player',
+    noPlayers: 'No players yet', yourTurn: 'their turn',
+    entityMissing: '{entity} not found. Is the Game Night integration loaded?',
+    confirmEnd: 'End the session? Everyone\'s scores go back to zero and the turn order is cleared.',
+    total: 'Total:',
+    pickPlayer: 'Pick a player', pickFirst: 'Pick 1st', pickSecond: 'Pick 2nd (not the 1st)',
+    picked1: '1st picked', picked2: '2nd picked', addPlayersFirst: 'Add players first.',
+  },
+  pt: {
+    title: 'Noite de Jogos',
+    dice: 'Dados', roll: 'Rolar', diceMinus: 'Menos um dado', dicePlus: 'Mais um dado',
+    letters: 'Sorteador de letras', letters1: '1 letra', letters2: '2 letras', drawLetters: 'Sortear',
+    timer: 'Timer', min1: '1 min', min2: '2 min', min3: '3 min', min5: '5 min',
+    start: 'Iniciar', pause: 'Pausar', reset: 'Zerar',
+    players: 'Jogadores', playerName: 'Nome do jogador', add: 'Adicionar', nextTurn: 'Próximo turno',
+    step: 'Passo:', startSession: 'Iniciar sessão', endSession: 'Finalizar sessão',
+    scoreMinus: 'Tirar pontos', scorePlus: 'Dar pontos', removePlayer: 'Remover jogador',
+    noPlayers: 'Nenhum jogador ainda', yourTurn: 'é a vez',
+    entityMissing: '{entity} não encontrada. A integração Noite de Jogos está carregada?',
+    confirmEnd: 'Finalizar a sessão? Os placares de todos voltam a zero e a ordem dos turnos é apagada.',
+    total: 'Total:',
+    pickPlayer: 'Sortear jogador', pickFirst: 'Sortear 1º', pickSecond: 'Sortear 2º (sem o 1º)',
+    picked1: '1º sorteado', picked2: '2º sorteado', addPlayersFirst: 'Adicione jogadores primeiro.',
+  },
+};
+
+/** Pick the strings for a Home Assistant language code such as "pt-BR"; English is the fallback. */
+const stringsFor = (lang) => STRINGS[String(lang || 'en').split('-')[0].toLowerCase()] || STRINGS.en;
+
 class GameNightPanel extends HTMLElement {
   constructor() {
     super();
     this._root = this.attachShadow({ mode: 'open' });
     this._hass = null;
+    this._lang = null;
+    this._strings = STRINGS.en;
     this._narrow = false;
     this._built = false;
     this._lastShared = null;
@@ -46,7 +89,12 @@ class GameNightPanel extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    if (!this._built) this._build();
+    if (hass.language !== this._lang) {
+      this._lang = hass.language;
+      this._strings = stringsFor(hass.language);
+      this._lastShared = null; // draw the shared parts again in the new language
+      this._build();
+    }
     this._menu.hass = hass;
     this._update();
   }
@@ -96,6 +144,10 @@ class GameNightPanel extends HTMLElement {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
+  _t(key, params = {}) {
+    return this._strings[key].replace(/\{(\w+)\}/g, (_, k) => params[k]);
+  }
+
   _$(id) { return this._root.getElementById(id); }
 
   _notify(message) {
@@ -123,7 +175,10 @@ class GameNightPanel extends HTMLElement {
     this._root.innerHTML = `<style>${this._css()}</style>${this._html()}`;
     this._menu = this._$('menu');
     this._menu.narrow = this._narrow;
-    this._root.addEventListener('click', (e) => this._onClick(e));
+    if (!this._listening) {
+      this._listening = true;
+      this._root.addEventListener('click', (e) => this._onClick(e));
+    }
     this._$('player-input').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this._addPlayer();
     });
@@ -189,6 +244,7 @@ class GameNightPanel extends HTMLElement {
   }
 
   _html() {
+    const t = (key) => this._t(key);
     const seg = (group, items, attr) => items
       .map(([value, label, on]) =>
         `<ha-button size="small" appearance="${on ? 'filled' : 'outlined'}" data-group="${group}" data-action="${group}" data-${attr}="${value}">${label}</ha-button>`)
@@ -196,66 +252,66 @@ class GameNightPanel extends HTMLElement {
     return `
       <header>
         <ha-menu-button id="menu"></ha-menu-button>
-        <h1>Game Night</h1>
+        <h1>${t('title')}</h1>
       </header>
       <main>
         <ha-card>
-          <h2><ha-icon icon="mdi:dice-multiple"></ha-icon>Dados</h2>
+          <h2><ha-icon icon="mdi:dice-multiple"></ha-icon>${t('dice')}</h2>
           <div class="row">${seg('faces', [[4, 'd4'], [6, 'd6', 1], [8, 'd8'], [10, 'd10'], [12, 'd12'], [20, 'd20']], 'value')}</div>
           <div class="row">
-            <ha-icon-button label="Menos um dado" data-action="dice-minus"><ha-icon icon="mdi:minus"></ha-icon></ha-icon-button>
+            <ha-icon-button label="${t('diceMinus')}" data-action="dice-minus"><ha-icon icon="mdi:minus"></ha-icon></ha-icon-button>
             <span id="dice-count">1</span>
-            <ha-icon-button label="Mais um dado" data-action="dice-plus"><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
+            <ha-icon-button label="${t('dicePlus')}" data-action="dice-plus"><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
             <span class="grow"></span>
-            <ha-button data-action="roll"><ha-icon slot="start" icon="mdi:dice-6"></ha-icon>Rolar</ha-button>
+            <ha-button data-action="roll"><ha-icon slot="start" icon="mdi:dice-6"></ha-icon>${t('roll')}</ha-button>
           </div>
           <div class="results" id="dice-results"></div>
         </ha-card>
 
         <ha-card>
-          <h2><ha-icon icon="mdi:alphabetical-variant"></ha-icon>Sorteador de letras</h2>
-          <div class="row">${seg('letters', [[1, '1 letra', 1], [2, '2 letras']], 'value')}
+          <h2><ha-icon icon="mdi:alphabetical-variant"></ha-icon>${t('letters')}</h2>
+          <div class="row">${seg('letters', [[1, t('letters1'), 1], [2, t('letters2')]], 'value')}
             <span class="grow"></span>
-            <ha-button data-action="draw-letters"><ha-icon slot="start" icon="mdi:shuffle-variant"></ha-icon>Sortear</ha-button>
+            <ha-button data-action="draw-letters"><ha-icon slot="start" icon="mdi:shuffle-variant"></ha-icon>${t('drawLetters')}</ha-button>
           </div>
           <div class="results" id="letter-results"></div>
         </ha-card>
 
         <ha-card>
-          <h2><ha-icon icon="mdi:timer-outline"></ha-icon>Timer</h2>
-          <div class="row">${seg('preset', [[30, '30s'], [60, '1 min', 1], [120, '2 min'], [180, '3 min'], [300, '5 min']], 'value')}</div>
+          <h2><ha-icon icon="mdi:timer-outline"></ha-icon>${t('timer')}</h2>
+          <div class="row">${seg('preset', [[30, '30s'], [60, t('min1'), 1], [120, t('min2')], [180, t('min3')], [300, t('min5')]], 'value')}</div>
           <div id="timer-display">01:00</div>
           <div class="row">
-            <ha-button class="grow" data-action="timer-start"><ha-icon slot="start" icon="mdi:play"></ha-icon>Iniciar</ha-button>
-            <ha-button appearance="outlined" data-action="timer-stop"><ha-icon slot="start" icon="mdi:pause"></ha-icon>Pausar</ha-button>
-            <ha-button appearance="outlined" data-action="timer-reset"><ha-icon slot="start" icon="mdi:restore"></ha-icon>Zerar</ha-button>
+            <ha-button class="grow" data-action="timer-start"><ha-icon slot="start" icon="mdi:play"></ha-icon>${t('start')}</ha-button>
+            <ha-button appearance="outlined" data-action="timer-stop"><ha-icon slot="start" icon="mdi:pause"></ha-icon>${t('pause')}</ha-button>
+            <ha-button appearance="outlined" data-action="timer-reset"><ha-icon slot="start" icon="mdi:restore"></ha-icon>${t('reset')}</ha-button>
           </div>
         </ha-card>
 
         <ha-card>
-          <h2><ha-icon icon="mdi:account-group"></ha-icon>Jogadores</h2>
+          <h2><ha-icon icon="mdi:account-group"></ha-icon>${t('players')}</h2>
           <div id="clock">--:--:--</div>
           <ha-button id="session-btn" data-action="session"></ha-button>
           <div class="row">
-            <input class="grow" id="player-input" type="text" maxlength="20" placeholder="Nome do jogador">
-            <ha-button id="add-btn" data-action="add-player"><ha-icon slot="start" icon="mdi:account-plus"></ha-icon>Adicionar</ha-button>
+            <input class="grow" id="player-input" type="text" maxlength="20" placeholder="${t('playerName')}">
+            <ha-button id="add-btn" data-action="add-player"><ha-icon slot="start" icon="mdi:account-plus"></ha-icon>${t('add')}</ha-button>
           </div>
           <div id="players"></div>
           <div class="row">
-            <ha-button appearance="outlined" id="next-btn" data-action="next-turn"><ha-icon slot="start" icon="mdi:skip-next"></ha-icon>Próximo turno</ha-button>
+            <ha-button appearance="outlined" id="next-btn" data-action="next-turn"><ha-icon slot="start" icon="mdi:skip-next"></ha-icon>${t('nextTurn')}</ha-button>
           </div>
           <div class="row">
-            <span class="muted">Passo:</span>
+            <span class="muted">${t('step')}</span>
             ${seg('step', [[1, '+1', 1], [5, '+5'], [10, '+10']], 'value')}
             <input id="step-custom" type="number" min="1" max="999" placeholder="…">
           </div>
         </ha-card>
 
         <ha-card>
-          <h2><ha-icon icon="mdi:target-account"></ha-icon>Sortear jogador</h2>
+          <h2><ha-icon icon="mdi:target-account"></ha-icon>${t('pickPlayer')}</h2>
           <div class="row">
-            <ha-button data-action="pick-first"><ha-icon slot="start" icon="mdi:target"></ha-icon>Sortear 1º</ha-button>
-            <ha-button appearance="outlined" id="pick-second-btn" data-action="pick-second" style="display:none">Sortear 2º (sem o 1º)</ha-button>
+            <ha-button data-action="pick-first"><ha-icon slot="start" icon="mdi:target"></ha-icon>${t('pickFirst')}</ha-button>
+            <ha-button appearance="outlined" id="pick-second-btn" data-action="pick-second" style="display:none">${t('pickSecond')}</ha-button>
           </div>
           <div id="picks"></div>
         </ha-card>
@@ -317,7 +373,7 @@ class GameNightPanel extends HTMLElement {
     this._pruneFirstPick();
     this._syncWakeLock();
     if (!next) {
-      this._$('players').innerHTML = `<p class="empty">${ENTITY} não encontrada. A integração Game Night está carregada?</p>`;
+      this._$('players').innerHTML = `<p class="empty">${esc(this._t('entityMissing', { entity: ENTITY }))}</p>`;
     }
   }
 
@@ -325,7 +381,7 @@ class GameNightPanel extends HTMLElement {
     const { players, order, turn, started_at: running } = this._game;
     const list = this._$('players');
     if (!players.length) {
-      list.innerHTML = '<p class="empty">Nenhum jogador ainda</p>';
+      list.innerHTML = `<p class="empty">${this._t('noPlayers')}</p>`;
       return;
     }
     // During a session the list is shown in turn order.
@@ -334,18 +390,18 @@ class GameNightPanel extends HTMLElement {
     list.innerHTML = rows.map((p, i) => `
       <div class="player${drawn && i === turn ? ' now' : ''}">
         ${drawn ? `<span>${i + 1}.</span>` : ''}
-        <span class="name" title="${esc(p.name)}">${esc(p.name)}${drawn && i === turn ? '<span class="turn">é a vez</span>' : ''}</span>
-        <ha-icon-button label="Tirar pontos" data-action="score" data-name="${esc(p.name)}" data-delta="-${this._step}"><ha-icon icon="mdi:minus"></ha-icon></ha-icon-button>
+        <span class="name" title="${esc(p.name)}">${esc(p.name)}${drawn && i === turn ? `<span class="turn">${this._t('yourTurn')}</span>` : ''}</span>
+        <ha-icon-button label="${this._t('scoreMinus')}" data-action="score" data-name="${esc(p.name)}" data-delta="-${this._step}"><ha-icon icon="mdi:minus"></ha-icon></ha-icon-button>
         <span class="score">${p.score}</span>
-        <ha-icon-button label="Dar pontos" data-action="score" data-name="${esc(p.name)}" data-delta="${this._step}"><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
-        ${running ? '' : `<ha-icon-button label="Remover jogador" data-action="remove-player" data-name="${esc(p.name)}"><ha-icon icon="mdi:close"></ha-icon></ha-icon-button>`}
+        <ha-icon-button label="${this._t('scorePlus')}" data-action="score" data-name="${esc(p.name)}" data-delta="${this._step}"><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
+        ${running ? '' : `<ha-icon-button label="${this._t('removePlayer')}" data-action="remove-player" data-name="${esc(p.name)}"><ha-icon icon="mdi:close"></ha-icon></ha-icon-button>`}
       </div>`).join('');
   }
 
   _renderSession() {
     const running = !!this._game.started_at;
     const btn = this._$('session-btn');
-    btn.textContent = running ? 'Finalizar sessão' : 'Iniciar sessão';
+    btn.textContent = this._t(running ? 'endSession' : 'startSession');
     btn.setAttribute('variant', running ? 'danger' : 'success');
     this._$('player-input').disabled = running;
     this._$('add-btn').toggleAttribute('disabled', running);
@@ -377,7 +433,7 @@ class GameNightPanel extends HTMLElement {
   _toggleSession() {
     if (!this._game.started_at) {
       this._call('start_session');
-    } else if (confirm('Finalizar a sessão? Os placares de todos voltam a zero e a ordem dos turnos é apagada.')) {
+    } else if (confirm(this._t('confirmEnd'))) {
       this._call('end_session');
     }
   }
@@ -389,7 +445,7 @@ class GameNightPanel extends HTMLElement {
     const total = rolls.reduce((a, b) => a + b, 0);
     this._$('dice-results').innerHTML = rolls
       .map((r, i) => `<div class="tile" style="animation-delay:${i * 0.06}s">${r}</div>`).join('')
-      + (rolls.length > 1 ? `<span class="muted">Total: <strong>${total}</strong></span>` : '');
+      + (rolls.length > 1 ? `<span class="muted">${this._t('total')} <strong>${total}</strong></span>` : '');
   }
 
   _drawLetters() {
@@ -471,9 +527,9 @@ class GameNightPanel extends HTMLElement {
 
   _pickFirst() {
     const { players } = this._game;
-    if (!players.length) { this._notify('Adicione jogadores primeiro.'); return; }
+    if (!players.length) { this._notify(this._t('addPlayersFirst')); return; }
     this._firstPick = players[rand(players.length)].name;
-    this._$('picks').innerHTML = `<div class="pick"><div class="muted">1º sorteado</div><div class="big">${esc(this._firstPick)}</div></div>`;
+    this._$('picks').innerHTML = `<div class="pick"><div class="muted">${this._t('picked1')}</div><div class="big">${esc(this._firstPick)}</div></div>`;
     this._$('pick-second-btn').style.display = players.length > 1 ? '' : 'none';
   }
 
@@ -482,8 +538,8 @@ class GameNightPanel extends HTMLElement {
     if (!pool.length) return;
     const second = pool[rand(pool.length)].name;
     this._$('picks').innerHTML = `
-      <div class="pick"><div class="muted">1º sorteado</div><div class="big">${esc(this._firstPick)}</div></div>
-      <div class="pick"><div class="muted">2º sorteado</div><div class="big">${esc(second)}</div></div>`;
+      <div class="pick"><div class="muted">${this._t('picked1')}</div><div class="big">${esc(this._firstPick)}</div></div>
+      <div class="pick"><div class="muted">${this._t('picked2')}</div><div class="big">${esc(second)}</div></div>`;
   }
 
   /** The first pick may have been removed from the game on another phone. */

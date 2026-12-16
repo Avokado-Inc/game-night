@@ -9,5 +9,88 @@
     "abort": {
       "single_instance_allowed": "Game Night is already set up."
     }
+  },
+  "exceptions": {
+    "unknown_player": {
+      "message": "Unknown player: {name}"
+    },
+    "empty_name": {
+      "message": "The player name is empty."
+    },
+    "name_too_long": {
+      "message": "The name can have at most {max} letters."
+    },
+    "players_locked": {
+      "message": "Players can't be changed while a session is running."
+    },
+    "too_many_players": {
+      "message": "At most {max} players."
+    },
+    "duplicate_player": {
+      "message": "{name} is already in the game."
+    },
+    "turn_needs_session": {
+      "message": "Start the session before passing the turn."
+    },
+    "no_turn_order": {
+      "message": "There is no turn order: end the session and start another."
+    },
+    "session_running": {
+      "message": "A session is already running."
+    },
+    "no_players": {
+      "message": "Add at least one player before starting the session."
+    },
+    "no_session": {
+      "message": "There is no session running."
+    }
+  },
+  "services": {
+    "add_player": {
+      "name": "Add player",
+      "description": "Adds a player to the shared game. Not allowed while a session is running.",
+      "fields": {
+        "player_name": {
+          "name": "Player name",
+          "description": "Display name, up to 20 letters."
+        }
+      }
+    },
+    "remove_player": {
+      "name": "Remove player",
+      "description": "Removes a player from the shared game. Not allowed while a session is running.",
+      "fields": {
+        "player_name": {
+          "name": "Player name",
+          "description": "Exact name of the player."
+        }
+      }
+    },
+    "change_score": {
+      "name": "Change score",
+      "description": "Adds or subtracts points. The score never goes below zero.",
+      "fields": {
+        "player_name": {
+          "name": "Player name",
+          "description": "Exact name of the player."
+        },
+        "delta": {
+          "name": "Points",
+          "description": "Points to add; use a negative number to subtract."
+        }
+      }
+    },
+    "next_turn": {
+      "name": "Next turn",
+      "description": "Passes the turn to the next player in the order. Only while a session is running."
+    },
+    "start_session": {
+      "name": "Start session",
+      "description": "Starts the session clock and draws a random turn order. The player list is locked until the session ends."
+    },
+    "end_session": {
+      "name": "End session",
+      "description": "Stops the session clock, sets every score back to zero and clears the turn order."
+    }
   }
 }

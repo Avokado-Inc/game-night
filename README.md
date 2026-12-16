@@ -16,7 +16,10 @@ order and session clock are shared live.
 | Session clock | start and end a session; the player list locks while it runs | **all phones** |
 | Pick a player | a random first (and second) player | each phone |
 
-The panel text is in Brazilian Portuguese.
+The panel, the setup dialog, the services and the error messages follow the language set in
+Home Assistant: English and Brazilian Portuguese (pt-BR) are included, and English is the fallback.
+In Portuguese the integration is called **Noite de Jogos**. The entity stays `sensor.game_night`
+in every language.
 
 ## Installation
 

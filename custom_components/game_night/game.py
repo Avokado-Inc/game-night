@@ -16,7 +16,17 @@ MAX_NAME_LENGTH = 20
 
 
 class GameError(ValueError):
-    """The action is not allowed in the current state. The message is shown to the user."""
+    """The action is not allowed in the current state.
+
+    `key` names the entry under "exceptions" in translations/*.json, so Home Assistant can show
+    the message in the user's language; `placeholders` fill its {braces}. The plain English
+    `message` is the fallback and what tests and logs see.
+    """
+
+    def __init__(self, message: str, key: str | None = None, **placeholders: Any) -> None:
+        super().__init__(message)
+        self.key = key
+        self.placeholders = {k: str(v) for k, v in placeholders.items()}
 
 
 @dataclass
@@ -59,7 +69,7 @@ class Game:
         for player in self.players:
             if player["name"] == name:
                 return player
-        raise GameError(f"Jogador desconhecido: {name}")
+        raise GameError(f"Unknown player: {name}", "unknown_player", name=name)
 
     def _clear_order(self) -> None:
         self.order = []
@@ -68,21 +78,23 @@ class Game:
     def add_player(self, name: str) -> None:
         name = name.strip()
         if not name:
-            raise GameError("O nome do jogador está vazio.")
+            raise GameError("The player name is empty.", "empty_name")
         if len(name) > MAX_NAME_LENGTH:
-            raise GameError(f"O nome pode ter no máximo {MAX_NAME_LENGTH} letras.")
+            raise GameError(
+                f"The name can have at most {MAX_NAME_LENGTH} letters.", "name_too_long", max=MAX_NAME_LENGTH
+            )
         if self.started_at:
-            raise GameError("Não dá para mudar os jogadores com a sessão em andamento.")
+            raise GameError("Players can't be changed while a session is running.", "players_locked")
         if len(self.players) >= MAX_PLAYERS:
-            raise GameError(f"No máximo {MAX_PLAYERS} jogadores.")
+            raise GameError(f"At most {MAX_PLAYERS} players.", "too_many_players", max=MAX_PLAYERS)
         if any(p["name"].casefold() == name.casefold() for p in self.players):
-            raise GameError(f"{name} já está no jogo.")
+            raise GameError(f"{name} is already in the game.", "duplicate_player", name=name)
         self.players.append({"name": name, "score": 0})
         self._clear_order()
 
     def remove_player(self, name: str) -> None:
         if self.started_at:
-            raise GameError("Não dá para mudar os jogadores com a sessão em andamento.")
+            raise GameError("Players can't be changed while a session is running.", "players_locked")
         player = self._find(name)
         self.players.remove(player)
         self._clear_order()
@@ -101,9 +113,9 @@ class Game:
 
     def next_turn(self) -> None:
         if not self.started_at:
-            raise GameError("Inicie a sessão antes de passar o turno.")
+            raise GameError("Start the session before passing the turn.", "turn_needs_session")
         if not self.order:  # a session saved before the order was drawn at the start
-            raise GameError("Sem ordem de turnos: finalize a sessão e inicie outra.")
+            raise GameError("There is no turn order: end the session and start another.", "no_turn_order")
         self.turn = (self.turn + 1) % len(self.order)
 
     # ── Session ───────────────────────────────────────────────────────────────
@@ -111,16 +123,16 @@ class Game:
     def start_session(self, now_iso: str, rng: random.Random | None = None) -> None:
         """Start the clock and draw the turn order, which stays until the session ends."""
         if self.started_at:
-            raise GameError("A sessão já está em andamento.")
+            raise GameError("A session is already running.", "session_running")
         if not self.players:
-            raise GameError("Adicione pelo menos um jogador antes de iniciar a sessão.")
+            raise GameError("Add at least one player before starting the session.", "no_players")
         self.started_at = now_iso
         self._draw_order(rng)
 
     def end_session(self) -> None:
         """Stop the clock, zero the scores and clear the turn order. Players stay."""
         if not self.started_at:
-            raise GameError("Não há sessão em andamento.")
+            raise GameError("There is no session running.", "no_session")
         self.started_at = None
         for player in self.players:
             player["score"] = 0
