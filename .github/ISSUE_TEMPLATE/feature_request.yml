@@ -1,0 +1,16 @@
+name: Idea or feature request
+description: Suggest a new tool, game helper or improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+      description: Describe the idea and the game night situation it helps with.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Anything you do today instead, or other approaches you considered.
