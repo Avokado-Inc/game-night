@@ -55,6 +55,29 @@ saved, so it survives a restart. The attributes are not written to the recorder 
 | `game_night.start_session` | start the clock, lock the player list and draw the turn order |
 | `game_night.end_session` | stop the clock, zero every score and clear the turn order |
 
+## Keeping the screen on
+
+While a session is running the panel asks the browser to keep the screen on (Screen Wake Lock
+API). This works in Chrome, Safari and similar browsers, but **not in the Android Home Assistant
+app**, whose WebView does not support it. In the app, use an automation that sends the
+Companion app's `keep_screen_on` command while the session runs (replace `mobile_app_my_phone`):
+
+```yaml
+automation:
+  - alias: Game Night keeps the phone awake
+    triggers:
+      - trigger: state
+        entity_id: sensor.game_night
+        attribute: started_at
+    actions:
+      - action: notify.mobile_app_my_phone
+        data:
+          message: command_screen_on
+          data:
+            command: >-
+              {{ 'keep_screen_on' if state_attr('sensor.game_night', 'started_at') else 0 }}
+```
+
 ## Known limits
 
 - **Dice, letters, the timer and "pick a player" are not shared.** Each phone has its own. They
