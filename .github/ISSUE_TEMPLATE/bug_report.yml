@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Game Night does not work as expected.
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the Game Night panel
+        2. ...
+  - type: input
+    id: gn-version
+    attributes:
+      label: Game Night version
+      placeholder: e.g. 2.6.0
+    validations:
+      required: true
+  - type: input
+    id: ha-version
+    attributes:
+      label: Home Assistant version
+      placeholder: e.g. 2026.11.0
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Device and browser
+      placeholder: e.g. Pixel 8, Chrome; or HA Companion app on iPhone
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Relevant lines from the Home Assistant log, or a screenshot. Remove anything private.
+      render: shell
