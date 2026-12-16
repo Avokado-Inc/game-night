@@ -38,6 +38,8 @@ class GameNightPanel extends HTMLElement {
     this._step = 1;
     this._firstPick = null;
     this._audio = null;
+    this._wakeLock = null;
+    this._onVisibility = () => this._syncWakeLock();
   }
 
   // ── HA panel interface ────────────────────────────────────────────────────
@@ -59,11 +61,37 @@ class GameNightPanel extends HTMLElement {
 
   connectedCallback() {
     this._clockHandle = setInterval(() => this._tickClock(), 1000);
+    document.addEventListener('visibilitychange', this._onVisibility);
+    this._syncWakeLock();
   }
 
   disconnectedCallback() {
     clearInterval(this._clockHandle);
     this._stopTimer();
+    document.removeEventListener('visibilitychange', this._onVisibility);
+    this._releaseWakeLock();
+  }
+
+  /** Keep the screen on while a session is running (Screen Wake Lock API). */
+  async _syncWakeLock() {
+    const want = !!this._game.started_at && this.isConnected && document.visibilityState === 'visible';
+    if (!want) return this._releaseWakeLock();
+    if (this._wakeLock || !('wakeLock' in navigator)) return;
+    try {
+      const lock = await navigator.wakeLock.request('screen');
+      this._wakeLock = lock;
+      lock.addEventListener('release', () => {
+        if (this._wakeLock === lock) this._wakeLock = null;
+      });
+    } catch (_err) {
+      // Denied (e.g. low battery) or unsupported: the screen just behaves as usual.
+    }
+  }
+
+  _releaseWakeLock() {
+    const lock = this._wakeLock;
+    this._wakeLock = null;
+    if (lock) lock.release().catch(() => {});
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
@@ -287,6 +315,7 @@ class GameNightPanel extends HTMLElement {
     this._renderPlayers();
     this._renderSession();
     this._pruneFirstPick();
+    this._syncWakeLock();
     if (!next) {
       this._$('players').innerHTML = `<p class="empty">${ENTITY} não encontrada. A integração Game Night está carregada?</p>`;
     }
