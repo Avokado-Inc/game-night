@@ -29,6 +29,9 @@ from .game import Game, GameError
 DOMAIN = "game_night"
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = ["sensor"]
+# Sidebar and setup title per language (the server's language; the panel itself follows each
+# user's own language). Add a language here and in frontend/game-night-panel.js.
+TITLES = {"en": "Game Night", "pt": "Noite de Jogos"}
 
 PANEL_URL = "game-night"
 PANEL_COMPONENT = "game-night-panel"
@@ -55,6 +58,11 @@ SERVICES: dict[str, tuple[vol.Schema, Callable[[Game, dict], None]]] = {
 }
 
 
+def title_for(hass: HomeAssistant) -> str:
+    """The integration's display name in the language Home Assistant is set to."""
+    return TITLES.get(hass.config.language.split("-")[0].lower(), TITLES["en"])
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     # The panel's JS lives inside this integration, so installing the integration is enough.
     # A static path can't be removed again, so it is registered once, here.
@@ -72,7 +80,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     async_register_built_in_panel(
         hass,
         component_name="custom",
-        sidebar_title="Game Night",
+        sidebar_title=title_for(hass),
         sidebar_icon="mdi:dice-multiple",
         frontend_url_path=PANEL_URL,
         config={
@@ -109,7 +117,12 @@ def _handler(coordinator: GameNightCoordinator, action: Callable[[Game, dict], N
         try:
             action(coordinator.game, call.data)
         except GameError as err:
-            raise ServiceValidationError(str(err)) from err
+            raise ServiceValidationError(
+                str(err),
+                translation_domain=DOMAIN,
+                translation_key=err.key,
+                translation_placeholders=err.placeholders,
+            ) from err
         coordinator.async_changed()
 
     return handle
