@@ -40,6 +40,26 @@ const STRINGS = {
     medal1: '1st place', medal2: '2nd place', medal3: '3rd place',
     pickPlayer: 'Pick a player', pickFirst: 'Pick 1st', pickSecond: 'Pick 2nd (not the 1st)',
     picked1: '1st picked', picked2: '2nd picked', addPlayersFirst: 'Add players first.',
+    rulesTitle: 'Card game rules', gTruco: 'Truco', gPoker: 'Poker', gBlackjack: 'Blackjack', gUno: 'Uno', gBuraco: 'Buraco',
+    weakest: 'weakest', strongest: 'strongest', paulista: 'Paulista', mineiro: 'Mineiro',
+    trucoOrder: 'Card order, weakest to strongest', trucoOrderMineiro: 'Card order, weakest to strongest (after the 4 manilhas)',
+    trucoPaulista: 'The "vira" is the card turned face up. The manilha is the next card in the order above, and it beats every other card. Manilha suits rank ♣ > ♥ > ♠ > ♦. Example: the vira is a 5, so every 6 is a manilha.',
+    trucoMineiro: 'Played with a 40-card deck (no 8, 9, 10). The four manilhas are fixed and always the strongest, in this order: 4♣ (zap), 7♥ (copas), A♠ (espadilha), 7♦ (pica-fumo). Other cards follow the order shown.',
+    trucoVira: 'Vira', trucoManilhas: 'Manilhas',
+    pokerHands: [['Royal flush', 'A-K-Q-J-10, all of the same suit'], ['Straight flush', 'Five cards in sequence, same suit'], ['Four of a kind', 'Four cards of the same rank'], ['Full house', 'Three of a kind plus a pair'], ['Flush', 'Five cards of the same suit'], ['Straight', 'Five cards in sequence'], ['Three of a kind', 'Three cards of the same rank'], ['Two pair', 'Two different pairs'], ['One pair', 'Two cards of the same rank'], ['High card', 'None of the above: the highest card plays']],
+    pokerNote: 'From strongest (1) to weakest (10). Ties are broken by the rank of the cards.',
+    bjValues: 'Card values', bjNumbers: '2 to 10: face value', bjFaces: 'J, Q, K: 10', bjAce: 'Ace: 1 or 11, whichever is better',
+    bjGoal: 'Get closer to 21 than the dealer without going over. Over 21 is a bust and loses.',
+    bjBlackjack: 'Blackjack: an Ace plus a 10-value card as your first two cards. It beats a regular 21.',
+    bjDealer: 'Common table rule: the dealer hits on 16 or less and stands on 17 or more.',
+    unoColors: 'Colors: red, yellow, green, blue. Numbers 0 to 9 in each color.', unoMatch: 'Play a card that matches the top card by color or by number or symbol.',
+    unoSkip: 'Skip: the next player loses their turn', unoReverse: 'Reverse: the direction of play flips', unoDraw2: 'Draw Two: the next player draws 2 and loses their turn',
+    unoWild: 'Wild: you choose the new color', unoWild4: 'Wild Draw Four: you choose the color and the next player draws 4 and loses their turn',
+    unoLast: 'Say "Uno" when you have one card left, or draw cards as a penalty.',
+    buMelds: 'Melds', buSeq: 'A sequence: three or more cards of the same suit in order. The Ace can be low (A-2-3) or high (Q-K-A).',
+    buWild: 'Wild cards: 2s and jokers can replace any card, but only one wild per sequence.',
+    buCanasta: 'Canastra: a sequence of 7 or more cards. Clean (no wild) scores 200, dirty (with a wild) scores 100.',
+    buNote: 'Played with two decks plus jokers. House rules vary, check yours before playing.',
   },
   pt: {
     title: 'Noite de Jogos',
@@ -59,6 +79,26 @@ const STRINGS = {
     medal1: '1º lugar', medal2: '2º lugar', medal3: '3º lugar',
     pickPlayer: 'Sortear jogador', pickFirst: 'Sortear 1º', pickSecond: 'Sortear 2º (sem o 1º)',
     picked1: '1º sorteado', picked2: '2º sorteado', addPlayersFirst: 'Adicione jogadores primeiro.',
+    rulesTitle: 'Regras de jogos de cartas', gTruco: 'Truco', gPoker: 'Poker', gBlackjack: 'Blackjack', gUno: 'Uno', gBuraco: 'Buraco',
+    weakest: 'mais fraca', strongest: 'mais forte', paulista: 'Paulista', mineiro: 'Mineiro',
+    trucoOrder: 'Ordem das cartas, da mais fraca à mais forte', trucoOrderMineiro: 'Ordem das cartas, da mais fraca à mais forte (depois das 4 manilhas)',
+    trucoPaulista: 'A "vira" é a carta virada para cima. A manilha é a carta seguinte na ordem acima e vence todas as outras. Os naipes das manilhas valem ♣ > ♥ > ♠ > ♦. Exemplo: se a vira é um 5, todos os 6 são manilhas.',
+    trucoMineiro: 'Joga-se com baralho de 40 cartas (sem 8, 9 e 10). As quatro manilhas são fixas e sempre as mais fortes, nesta ordem: 4♣ (zap), 7♥ (copas), A♠ (espadilha), 7♦ (pica-fumo). As outras cartas seguem a ordem mostrada.',
+    trucoVira: 'Vira', trucoManilhas: 'Manilhas',
+    pokerHands: [['Royal flush', 'A-K-Q-J-10, todas do mesmo naipe'], ['Straight flush', 'Cinco cartas em sequência, mesmo naipe'], ['Quadra', 'Quatro cartas do mesmo valor'], ['Full house', 'Uma trinca mais um par'], ['Flush', 'Cinco cartas do mesmo naipe'], ['Sequência', 'Cinco cartas em sequência'], ['Trinca', 'Três cartas do mesmo valor'], ['Dois pares', 'Dois pares diferentes'], ['Um par', 'Duas cartas do mesmo valor'], ['Carta alta', 'Nenhuma das anteriores: vale a carta mais alta']],
+    pokerNote: 'Da mais forte (1) à mais fraca (10). Empates se decidem pelo valor das cartas.',
+    bjValues: 'Valor das cartas', bjNumbers: 'De 2 a 10: o próprio número', bjFaces: 'J, Q, K: 10', bjAce: 'Ás: 1 ou 11, o que for melhor',
+    bjGoal: 'Chegue mais perto de 21 do que a banca sem passar. Passou de 21, estourou e perdeu.',
+    bjBlackjack: 'Blackjack: um Ás mais uma carta de valor 10 nas duas primeiras cartas. Vence um 21 comum.',
+    bjDealer: 'Regra comum de mesa: a banca pede carta com 16 ou menos e para com 17 ou mais.',
+    unoColors: 'Cores: vermelho, amarelo, verde, azul. Números de 0 a 9 em cada cor.', unoMatch: 'Jogue uma carta da mesma cor, número ou símbolo da carta do topo.',
+    unoSkip: 'Pular: o próximo jogador perde a vez', unoReverse: 'Inverter: o sentido do jogo muda', unoDraw2: 'Mais dois: o próximo compra 2 cartas e perde a vez',
+    unoWild: 'Curinga: você escolhe a nova cor', unoWild4: 'Curinga mais quatro: você escolhe a cor e o próximo compra 4 cartas e perde a vez',
+    unoLast: 'Diga "Uno" quando restar uma carta, ou compre cartas como penalidade.',
+    buMelds: 'Jogos', buSeq: 'Sequência: três ou mais cartas do mesmo naipe em ordem. O Ás pode ser baixo (A-2-3) ou alto (Q-K-A).',
+    buWild: 'Coringas: 2 e jokers substituem qualquer carta, mas só um coringa por sequência.',
+    buCanasta: 'Canastra: sequência de 7 ou mais cartas. Limpa (sem coringa) vale 200, suja (com coringa) vale 100.',
+    buNote: 'Joga-se com dois baralhos mais jokers. As regras da casa variam, confira as suas antes de jogar.',
   },
 };
 
@@ -84,6 +124,27 @@ const letterPool = (lang, filter) => {
 /** Pick the strings for a Home Assistant language code such as "pt-BR"; English is the fallback. */
 const stringsFor = (lang) => STRINGS[String(lang || 'en').split('-')[0].toLowerCase()] || STRINGS.en;
 
+// Card rules reference. Card data is language-neutral; the texts live in STRINGS.
+const SUITS = { S: '♠', H: '♥', D: '♦', C: '♣' };
+const RULES_GAMES = [['truco', 'gTruco', 'mdi:cards-playing'], ['poker', 'gPoker', 'mdi:poker-chip'], ['blackjack', 'gBlackjack', 'mdi:numeric-21-box-outline'], ['uno', 'gUno', 'mdi:palette'], ['buraco', 'gBuraco', 'mdi:cards-outline']];
+const TRUCO_ORDER = ['4', '5', '6', '7', 'Q', 'J', 'K', 'A', '2', '3'];
+const TRUCO_MINEIRO_ORDER = [['4', 'S'], ['5', 'S'], ['6', 'S'], ['7', 'S'], ['Q', 'S'], ['J', 'S'], ['K', 'S'], ['A', 'H'], ['2', 'S'], ['3', 'S']];
+const TRUCO_MANILHAS = [['4', 'C'], ['7', 'H'], ['A', 'S'], ['7', 'D']];
+const POKER_EXAMPLES = [
+  ['AS', 'KS', 'QS', 'JS', '10S'], ['9H', '8H', '7H', '6H', '5H'], ['8S', '8H', '8D', '8C', 'KS'], ['KS', 'KH', 'KD', '4C', '4S'],
+  ['AD', 'JD', '8D', '6D', '3D'], ['9S', '8H', '7D', '6C', '5S'], ['7S', '7H', '7D', 'KC', '2S'], ['JS', 'JH', '4D', '4C', 'AS'],
+  ['10S', '10H', 'AD', '6C', '3S'], ['AS', 'JH', '8D', '6C', '3S'],
+];
+const UNO_CARDS = [['red', '7'], ['yellow', '⊘'], ['green', '⇄'], ['blue', '+2'], ['wild', '★'], ['wild', '+4']];
+
+/** One playing card as HTML. code is rank + suit letter, e.g. "10H"; classes: hl (highlight), dim. */
+const playingCard = (code, cls = '') => {
+  const rank = code.slice(0, -1);
+  const suit = code.slice(-1);
+  return `<span class="pc ${'HD'.includes(suit) ? 'red' : ''} ${cls}"><b>${rank}</b><i>${SUITS[suit]}\uFE0E</i></span>`;
+};
+const cardRow = (codes, cls) => `<div class="cards">${codes.map((c) => playingCard(c, cls)).join('')}</div>`;
+
 class GameNightPanel extends HTMLElement {
   constructor() {
     super();
@@ -105,6 +166,8 @@ class GameNightPanel extends HTMLElement {
     this._timerLeft = 60;
     this._timerHandle = null;
     this._step = 1;
+    this._rulesGame = 'truco';
+    this._trucoVariant = 'paulista';
     this._firstPick = null;
     this._audio = null;
     this._wakeLock = null;
@@ -219,6 +282,51 @@ class GameNightPanel extends HTMLElement {
       }
     });
     this._updateTimerDisplay();
+    this._renderRules();
+  }
+
+  _renderRules() {
+    const body = this._$('rules-body');
+    if (body) body.innerHTML = this._rulesHtml();
+  }
+
+  _rulesHtml() {
+    const t = (key) => this._t(key);
+    const p = (key) => `<p class="muted">${t(key)}</p>`;
+    const labels = `<div class="arrow"><span>${t('weakest')}</span><span>${t('strongest')}</span></div>`;
+    switch (this._rulesGame) {
+      case 'truco': {
+        const mineiro = this._trucoVariant === 'mineiro';
+        const variants = ['paulista', 'mineiro'].map((v) =>
+          `<ha-button size="small" appearance="${v === this._trucoVariant ? 'filled' : 'outlined'}" data-action="truco-variant" data-value="${v}">${t(v)}</ha-button>`).join('');
+        if (!mineiro) {
+          return `<div class="row">${variants}</div><div class="muted">${t('trucoOrder')}</div>
+            <div class="strip">${TRUCO_ORDER.map((r) => playingCard(`${r}S`, r === '6' ? 'hl' : '')).join('')}</div>${labels}
+            <div class="example"><span class="muted">${t('trucoVira')}</span>${playingCard('5D')}<span class="muted">→ ${t('trucoManilhas')}</span>${cardRow(['6C', '6H', '6S', '6D'])}</div>${p('trucoPaulista')}`;
+        }
+        return `<div class="row">${variants}</div><div class="muted">${t('trucoOrderMineiro')}</div>
+          <div class="strip">${TRUCO_MINEIRO_ORDER.map(([r, s]) => playingCard(r + s)).join('')}${TRUCO_MANILHAS.map(([r, s]) => playingCard(r + s, 'hl')).join('')}</div>${labels}${p('trucoMineiro')}`;
+      }
+      case 'poker':
+        return this._strings.pokerHands.map(([name, desc], i) =>
+          `<div class="hand"><b><span class="num">${i + 1}.</span>${esc(name)}</b><span class="muted">${esc(desc)}</span>${cardRow(POKER_EXAMPLES[i])}</div>`).join('') + p('pokerNote');
+      case 'blackjack':
+        return `<div class="muted">${t('bjValues')}</div>
+          <div class="example">${cardRow(['2S', '7H', '10D'])}<span>${t('bjNumbers')}</span></div>
+          <div class="example">${cardRow(['JS', 'QH', 'KD'])}<span>${t('bjFaces')}</span></div>
+          <div class="example">${cardRow(['AS'])}<span>${t('bjAce')}</span></div>
+          ${p('bjGoal')}
+          <div class="example">${cardRow(['AS', 'KH'])}<span>${t('bjBlackjack')}</span></div>${p('bjDealer')}`;
+      case 'uno': {
+        const uno = UNO_CARDS.map(([color, sym]) => `<span class="pc uno ${color}"><b>${sym}</b></span>`).join('');
+        return `<div class="cards">${uno}</div>${p('unoColors')}${p('unoMatch')}
+          <ul><li>${t('unoSkip')}</li><li>${t('unoReverse')}</li><li>${t('unoDraw2')}</li><li>${t('unoWild')}</li><li>${t('unoWild4')}</li></ul>${p('unoLast')}`;
+      }
+      case 'buraco':
+        return `<div class="muted">${t('buMelds')}</div>${cardRow(['8H', '9H', '10H', 'JH'])}${p('buSeq')}
+          ${cardRow(['5S', '6S', '2D', '8S'])}${p('buWild')}${p('buCanasta')}${p('buNote')}`;
+      default: return '';
+    }
   }
 
   _css() {
@@ -281,6 +389,29 @@ class GameNightPanel extends HTMLElement {
       .podium-row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .podium-row .score { font-variant-numeric: tabular-nums; font-weight: 500; }
       .podium-row .tie { font-size: 12px; display: block; font-weight: 400; color: var(--secondary-text-color); }
+      input#step-custom { width: 72px; height: 32px; padding: 0 10px; text-align: center; border-radius: 16px;
+                          border: 1px solid var(--primary-color); background: transparent; }
+      .cards { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+      .strip { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px; }
+      .arrow { display: flex; justify-content: space-between; font-size: 12px; color: var(--secondary-text-color); }
+      .example { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0; }
+      .pc { flex: none; width: 42px; height: 60px; border-radius: 6px; background: #fff; color: #111; border: 1px solid #bbb;
+            display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .25); box-sizing: border-box; }
+      .pc b { font-size: 15px; line-height: 1; }
+      .pc i { font-style: normal; font-size: 20px; line-height: 1; }
+      .pc.red { color: #c62828; }
+      .pc.hl { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+      .pc.dim { opacity: .35; }
+      .pc.uno { color: #fff; border: 2px solid #fff; }
+      .pc.uno b { font-size: 18px; }
+      .pc.uno.red { background: #d32f2f; } .pc.uno.yellow { background: #f9a825; } .pc.uno.green { background: #388e3c; }
+      .pc.uno.blue { background: #1976d2; } .pc.uno.wild { background: #212121; }
+      .hand { padding: 8px 0; border-bottom: 1px solid var(--divider-color); display: flex; flex-direction: column; gap: 2px; }
+      .hand:last-of-type { border-bottom: 0; }
+      .hand b { font-weight: 500; } .hand .num { color: var(--primary-color); margin-inline-end: 6px; }
+      #rules-body p { margin: 6px 0; } #rules-body ul { margin: 6px 0; padding-inline-start: 20px; }
+      @media (max-width: 420px) { .pc { width: 36px; height: 52px; } .pc b { font-size: 13px; } }
       .pick .big { font-size: 22px; font-weight: 500; color: var(--primary-color); }
     `;
   }
@@ -358,6 +489,11 @@ class GameNightPanel extends HTMLElement {
           </div>
           <div id="picks"></div>
         </ha-card>
+        <ha-card>
+          <h2><ha-icon icon="mdi:cards-playing"></ha-icon>${t('rulesTitle')}</h2>
+          <div class="row">${seg('rulesgame', RULES_GAMES.map(([id, label]) => [id, t(label), id === this._rulesGame]), 'value')}</div>
+          <div id="rules-body"></div>
+        </ha-card>
       </main>
       <div id="podium-overlay" data-action="close-podium">
         <div id="podium-dialog" role="dialog" aria-modal="true" aria-labelledby="podium-title">
@@ -397,6 +533,8 @@ class GameNightPanel extends HTMLElement {
         this._choose('step', el);
         this._renderPlayers();
         break;
+      case 'rulesgame': this._rulesGame = value; this._choose('rulesgame', el); this._renderRules(); break;
+      case 'truco-variant': this._trucoVariant = value; this._renderRules(); break;
       case 'add-player': this._addPlayer(); break;
       case 'close-podium':
         // the backdrop closes the dialog too, but a click inside the dialog does not
