@@ -252,6 +252,7 @@ class GameNightPanel extends HTMLElement {
       input#step-custom::-webkit-outer-spin-button, input#step-custom::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
       input#step-custom:focus { outline: 2px solid var(--primary-color); outline-offset: 2px; }
       input#step-custom.active { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+      input#step-custom.active::placeholder { color: var(--text-primary-color, #fff); }
       input:disabled { opacity: .5; }
 
       .results { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 48px; }
