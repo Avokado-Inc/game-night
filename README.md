@@ -15,7 +15,7 @@ order and session clock are shared live.
 | Turn order | drawn when the session starts, then pass the turn | **all phones** |
 | Session clock | start and end a session; the player list locks while it runs | **all phones** |
 | Pick a player | a random first (and second) player | each phone |
-| Card game rules | Truco (Paulista and Mineiro), poker hands, Blackjack, Uno and Buraco, with the cards drawn on screen | each phone |
+| Card game rules | Truco (Paulista and Mineiro), poker hands, Blackjack, Uno, Buraco and Pife, with the cards drawn on screen | each phone |
 
 The panel, the setup dialog, the services and the error messages follow the language set in
 Home Assistant: English and Brazilian Portuguese (pt-BR) are included, and English is the fallback.

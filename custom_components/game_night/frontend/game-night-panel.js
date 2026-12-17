@@ -40,6 +40,11 @@ const STRINGS = {
     medal1: '1st place', medal2: '2nd place', medal3: '3rd place',
     pickPlayer: 'Pick a player', pickFirst: 'Pick 1st', pickSecond: 'Pick 2nd (not the 1st)',
     picked1: '1st picked', picked2: '2nd picked', addPlayersFirst: 'Add players first.',
+    gPife: 'Pife',
+    piDeal: 'Each player gets 9 cards. Also known as Pif Paf, Cacheta, Pontinho, Fôrma and Pé Duro.',
+    piSet: 'Set: three or more cards of the same rank, in different suits.', piSeq: 'Sequence: three or more cards of the same suit in order.',
+    piTurn: 'On your turn you draw one card, from the draw pile or from the top of the discard pile, then discard one card face up.',
+    piGoal: 'Goal: arrange your cards into sets and sequences.', piNote: 'House rules vary (jokers, how the Ace counts, how to win), check yours before playing.',
     rulesTitle: 'Card game rules', gTruco: 'Truco', gPoker: 'Poker', gBlackjack: 'Blackjack', gUno: 'Uno', gBuraco: 'Buraco',
     weakest: 'weakest', strongest: 'strongest', paulista: 'Paulista', mineiro: 'Mineiro',
     trucoOrder: 'Card order, weakest to strongest', trucoOrderMineiro: 'Card order, weakest to strongest (after the 4 manilhas)',
@@ -79,6 +84,11 @@ const STRINGS = {
     medal1: '1º lugar', medal2: '2º lugar', medal3: '3º lugar',
     pickPlayer: 'Sortear jogador', pickFirst: 'Sortear 1º', pickSecond: 'Sortear 2º (sem o 1º)',
     picked1: '1º sorteado', picked2: '2º sorteado', addPlayersFirst: 'Adicione jogadores primeiro.',
+    gPife: 'Pife',
+    piDeal: 'Cada jogador recebe 9 cartas. Também chamado de Pif Paf, Cacheta, Pontinho, Fôrma e Pé Duro.',
+    piSet: 'Trinca: três ou mais cartas do mesmo valor, de naipes diferentes.', piSeq: 'Sequência: três ou mais cartas do mesmo naipe em ordem.',
+    piTurn: 'Na sua vez você compra uma carta, do monte ou do topo da pilha de descarte, e depois descarta uma carta virada para cima.',
+    piGoal: 'Objetivo: organizar suas cartas em trincas e sequências.', piNote: 'As regras da casa variam (coringas, valor do Ás, como bater), confira as suas antes de jogar.',
     rulesTitle: 'Regras de jogos de cartas', gTruco: 'Truco', gPoker: 'Poker', gBlackjack: 'Blackjack', gUno: 'Uno', gBuraco: 'Buraco',
     weakest: 'mais fraca', strongest: 'mais forte', paulista: 'Paulista', mineiro: 'Mineiro',
     trucoOrder: 'Ordem das cartas, da mais fraca à mais forte', trucoOrderMineiro: 'Ordem das cartas, da mais fraca à mais forte (depois das 4 manilhas)',
@@ -126,7 +136,7 @@ const stringsFor = (lang) => STRINGS[String(lang || 'en').split('-')[0].toLowerC
 
 // Card rules reference. Card data is language-neutral; the texts live in STRINGS.
 const SUITS = { S: '♠', H: '♥', D: '♦', C: '♣' };
-const RULES_GAMES = [['truco', 'gTruco', 'mdi:cards-playing'], ['poker', 'gPoker', 'mdi:poker-chip'], ['blackjack', 'gBlackjack', 'mdi:numeric-21-box-outline'], ['uno', 'gUno', 'mdi:palette'], ['buraco', 'gBuraco', 'mdi:cards-outline']];
+const RULES_GAMES = [['truco', 'gTruco', 'mdi:cards-playing'], ['poker', 'gPoker', 'mdi:poker-chip'], ['blackjack', 'gBlackjack', 'mdi:numeric-21-box-outline'], ['uno', 'gUno', 'mdi:palette'], ['buraco', 'gBuraco', 'mdi:cards-outline'], ['pife', 'gPife', 'mdi:cards-diamond-outline']];
 const TRUCO_ORDER = ['4', '5', '6', '7', 'Q', 'J', 'K', 'A', '2', '3'];
 const TRUCO_MINEIRO_ORDER = [['4', 'S'], ['5', 'S'], ['6', 'S'], ['7', 'S'], ['Q', 'S'], ['J', 'S'], ['K', 'S'], ['A', 'H'], ['2', 'S'], ['3', 'S']];
 const TRUCO_MANILHAS = [['4', 'C'], ['7', 'H'], ['A', 'S'], ['7', 'D']];
@@ -325,6 +335,9 @@ class GameNightPanel extends HTMLElement {
       case 'buraco':
         return `<div class="muted">${t('buMelds')}</div>${cardRow(['8H', '9H', '10H', 'JH'])}${p('buSeq')}
           ${cardRow(['5S', '6S', '2D', '8S'])}${p('buWild')}${p('buCanasta')}${p('buNote')}`;
+      case 'pife':
+        return `${p('piDeal')}${cardRow(['7S', '7H', '7D'])}${p('piSet')}
+          ${cardRow(['4C', '5C', '6C', '7C'])}${p('piSeq')}${p('piTurn')}${p('piGoal')}${p('piNote')}`;
       default: return '';
     }
   }
