@@ -14,13 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Ler versão do manifest
+      - name: Read version from manifest
         id: version
         run: |
           VERSION=$(python3 -c "import json; print(json.load(open('custom_components/game_night/manifest.json'))['version'])")
           echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Verificar se a tag já existe
+      - name: Check whether the tag already exists
         id: exists
         env:
           GH_TOKEN: ${{ github.token }}
@@ -31,11 +31,11 @@ jobs:
             echo "found=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Rodar testes
+      - name: Run tests
         if: steps.exists.outputs.found == 'false'
         run: python3 tests/test_game.py -v
 
-      - name: Criar release
+      - name: Create release
         if: steps.exists.outputs.found == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
