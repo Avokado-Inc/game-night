@@ -228,6 +228,26 @@ class TranslationTests(unittest.TestCase):
         self.assertEqual(ctx.exception.key, "duplicate_player")
         self.assertEqual(ctx.exception.placeholders, {"name": "ana"})
 
+    def test_panel_strings_match_across_languages(self):
+        import re
+
+        js = (self.ROOT / "frontend" / "game-night-panel.js").read_text()
+        block = lambda lang: re.search(rf"^  {lang}: \{{(.*?)^  \}},", js, re.S | re.M).group(1)
+        keys = lambda text: set(re.findall(r"(?:^|,)\s*(\w+):\s*'", text, re.M))
+        self.assertEqual(keys(block("en")), keys(block("pt")))
+        for key in ("lettersAll", "lettersEasy", "lettersNoVowels", "lettersNoConsonants"):
+            self.assertIn(key, keys(block("en")))
+
+    def test_letter_filters_are_wired_up(self):
+        """Every filter the picker offers is handled by letterPool and has a button."""
+        import re
+
+        js = (self.ROOT / "frontend" / "game-night-panel.js").read_text()
+        filters = re.search(r"LETTER_FILTERS = \[(.*?)\]", js).group(1)
+        for name in re.findall(r"'(\w+)'", filters):
+            self.assertIn(f"{name}:", js)
+            self.assertIn(f"['{name}',", js)
+
 
 if __name__ == "__main__":
     unittest.main()

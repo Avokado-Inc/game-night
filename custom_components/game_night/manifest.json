@@ -1,7 +1,7 @@
 {
   "domain": "game_night",
   "name": "Game Night",
-  "version": "2.6.1",
+  "version": "2.7.0",
   "documentation": "https://github.com/Avokado-Inc/game-night",
   "issue_tracker": "https://github.com/Avokado-Inc/game-night/issues",
   "requirements": [],
