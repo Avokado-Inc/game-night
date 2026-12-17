@@ -71,7 +71,8 @@ class PlayerTests(unittest.TestCase):
             make("Ana").remove_player("Zed")
 
     def test_score_never_goes_below_zero(self):
-        g = make("Ana")
+        g = make("Ana", "Beto")
+        g.start_session(NOW)
         g.change_score("Ana", 5)
         g.change_score("Ana", -2)
         self.assertEqual(g.players[0]["score"], 3)
@@ -79,8 +80,21 @@ class PlayerTests(unittest.TestCase):
         self.assertEqual(g.players[0]["score"], 0)
 
     def test_score_of_unknown_player(self):
+        g = make("Ana", "Beto")
+        g.start_session(NOW)
         with self.assertRaises(GameError):
-            make("Ana").change_score("Zed", 1)
+            g.change_score("Zed", 1)
+
+    def test_score_needs_a_session(self):
+        g = make("Ana", "Beto")
+        with self.assertRaises(GameError) as ctx:
+            g.change_score("Ana", 1)
+        self.assertEqual(ctx.exception.key, "score_needs_session")
+        self.assertEqual(g.players[0]["score"], 0)
+        g.start_session(NOW)
+        g.end_session()
+        with self.assertRaises(GameError):
+            g.change_score("Ana", 1)
 
 
 class TurnTests(unittest.TestCase):
@@ -109,18 +123,26 @@ class TurnTests(unittest.TestCase):
 
 
 class SessionTests(unittest.TestCase):
-    def test_start_needs_players(self):
-        with self.assertRaises(GameError):
-            Game().start_session(NOW)
+    def test_start_needs_two_players(self):
+        for names in ((), ("Ana",)):
+            g = make(*names)
+            with self.assertRaises(GameError) as ctx:
+                g.start_session(NOW)
+            self.assertEqual(ctx.exception.key, "not_enough_players")
+            self.assertEqual(ctx.exception.placeholders, {"min": "2"})
+            self.assertIsNone(g.started_at)
+        g = make("Ana", "Beto")
+        g.start_session(NOW)
+        self.assertEqual(g.started_at, NOW)
 
     def test_start_twice_is_refused(self):
-        g = make("Ana")
+        g = make("Ana", "Beto")
         g.start_session(NOW)
         with self.assertRaises(GameError):
             g.start_session(NOW)
 
     def test_players_are_locked_while_running(self):
-        g = make("Ana")
+        g = make("Ana", "Beto")
         g.start_session(NOW)
         with self.assertRaises(GameError):
             g.add_player("Beto")
