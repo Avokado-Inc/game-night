@@ -14,6 +14,7 @@ from typing import Any
 MAX_PLAYERS = 10
 MAX_NAME_LENGTH = 20
 MIN_PLAYERS = 2  # a session needs at least this many players
+PODIUM_SIZE = 3  # the podium shows ranks 1 to 3
 
 
 class GameError(ValueError):
@@ -105,6 +106,28 @@ class Game:
             raise GameError("Start the session before changing scores.", "score_needs_session")
         player = self._find(name)
         player["score"] = max(0, player["score"] + delta)
+
+    def podium(self) -> list[dict[str, Any]]:
+        """The standings for ranks 1 to PODIUM_SIZE, as [{"rank", "name", "score"}].
+
+        Ties share a rank and the next rank is skipped (1, 1, 3), so everyone tied inside the top
+        three is listed and the podium can hold more than three names. Players with the same score
+        keep their join order. With 2 players it holds at most 2 names. Players on 0 points are
+        left out, so it is empty when nobody has scored (there is no winner to show).
+        """
+        ranked = sorted(self.players, key=lambda p: -p["score"])
+        podium: list[dict[str, Any]] = []
+        for i, player in enumerate(ranked):
+            if player["score"] <= 0:
+                break
+            if podium and player["score"] == podium[-1]["score"]:
+                rank = podium[-1]["rank"]
+            else:
+                rank = i + 1
+            if rank > PODIUM_SIZE:
+                break
+            podium.append({"rank": rank, "name": player["name"], "score": player["score"]})
+        return podium
 
     # ── Turn order ────────────────────────────────────────────────────────────
 

@@ -56,7 +56,7 @@ saved, so it survives a restart. The attributes are not written to the recorder 
 | `game_night.change_score` | add or subtract points (only while a session runs); never below zero |
 | `game_night.next_turn` | pass the turn to the next player (only while a session runs) |
 | `game_night.start_session` | needs 2+ players; start the clock, lock the player list and draw the turn order |
-| `game_night.end_session` | stop the clock, zero every score and clear the turn order |
+| `game_night.end_session` | stop the clock, zero every score and clear the turn order (the panel first shows a popup with the final top 3) |
 
 ## Keeping the screen on
 
