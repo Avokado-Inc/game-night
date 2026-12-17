@@ -35,10 +35,15 @@ jobs:
               await github.rest.issues.getLabel({ owner, repo, name: label });
             } catch (e) {
               if (e.status !== 404) throw e;
-              await github.rest.issues.createLabel({
-                owner, repo, name: label, color: 'D93F0B',
-                description: 'Opened by a priority contributor; look at this first',
-              });
+              try {
+                await github.rest.issues.createLabel({
+                  owner, repo, name: label, color: 'D93F0B',
+                  description: 'Opened by a priority contributor; look at this first',
+                });
+              } catch (e2) {
+                // Another run created it first (422 already_exists): carry on.
+                if (e2.status !== 422) throw e2;
+              }
             }
 
             const add = (number) =>
