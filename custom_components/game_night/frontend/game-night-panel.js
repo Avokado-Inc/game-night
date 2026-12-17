@@ -26,6 +26,7 @@ const STRINGS = {
     title: 'Game Night',
     dice: 'Dice', roll: 'Roll', diceMinus: 'One die less', dicePlus: 'One die more',
     letters: 'Letter picker', letters1: '1 letter', letters2: '2 letters', drawLetters: 'Draw',
+    lettersAll: 'All letters', lettersEasy: 'No hard letters', lettersNoVowels: 'No vowels', lettersNoConsonants: 'No consonants',
     timer: 'Timer', min1: '1 min', min2: '2 min', min3: '3 min', min5: '5 min',
     start: 'Start', pause: 'Pause', reset: 'Reset',
     players: 'Players', playerName: 'Player name', add: 'Add', nextTurn: 'Next turn',
@@ -42,6 +43,7 @@ const STRINGS = {
     title: 'Noite de Jogos',
     dice: 'Dados', roll: 'Rolar', diceMinus: 'Menos um dado', dicePlus: 'Mais um dado',
     letters: 'Sorteador de letras', letters1: '1 letra', letters2: '2 letras', drawLetters: 'Sortear',
+    lettersAll: 'Todas as letras', lettersEasy: 'Sem letras difíceis', lettersNoVowels: 'Sem vogais', lettersNoConsonants: 'Sem consoantes',
     timer: 'Timer', min1: '1 min', min2: '2 min', min3: '3 min', min5: '5 min',
     start: 'Iniciar', pause: 'Pausar', reset: 'Zerar',
     players: 'Jogadores', playerName: 'Nome do jogador', add: 'Adicionar', nextTurn: 'Próximo turno',
@@ -54,6 +56,25 @@ const STRINGS = {
     pickPlayer: 'Sortear jogador', pickFirst: 'Sortear 1º', pickSecond: 'Sortear 2º (sem o 1º)',
     picked1: '1º sorteado', picked2: '2º sorteado', addPlayersFirst: 'Adicione jogadores primeiro.',
   },
+};
+
+// Letter picker: the hard letters of each language, and the filters the player can choose.
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const VOWELS = 'AEIOU';
+const HARD_LETTERS = { en: 'JKQVXZ', pt: 'KQWXYZ' };
+const LETTER_FILTERS = ['all', 'easy', 'noVowels', 'noConsonants'];
+
+/** The letters that can be drawn for a Home Assistant language code and a filter from LETTER_FILTERS. */
+const letterPool = (lang, filter) => {
+  const base = String(lang || 'en').split('-')[0].toLowerCase();
+  const hard = HARD_LETTERS[base] || HARD_LETTERS.en;
+  const keep = {
+    all: () => true,
+    easy: (l) => !hard.includes(l),
+    noVowels: (l) => !VOWELS.includes(l),
+    noConsonants: (l) => VOWELS.includes(l),
+  }[filter] || (() => true);
+  return [...ALPHABET].filter(keep);
 };
 
 /** Pick the strings for a Home Assistant language code such as "pt-BR"; English is the fallback. */
@@ -75,6 +96,7 @@ class GameNightPanel extends HTMLElement {
     this._faces = 6;
     this._diceCount = 1;
     this._letterCount = 1;
+    this._letterFilter = 'all';
     this._timerSeconds = 60;
     this._timerLeft = 60;
     this._timerHandle = null;
@@ -274,6 +296,8 @@ class GameNightPanel extends HTMLElement {
             <span class="grow"></span>
             <ha-button data-action="draw-letters"><ha-icon slot="start" icon="mdi:shuffle-variant"></ha-icon>${t('drawLetters')}</ha-button>
           </div>
+          <div class="row">${seg('letterfilter', [['all', t('lettersAll'), 1], ['easy', t('lettersEasy')], ['noVowels', t('lettersNoVowels')], ['noConsonants', t('lettersNoConsonants')]], 'value')}</div>
+          <div class="row">${seg('letterfilter', [['all', t('lettersAll'), 1], ['easy', t('lettersEasy')], ['noVowels', t('lettersNoVowels')], ['noConsonants', t('lettersNoConsonants')]], 'value')}</div>
           <div class="results" id="letter-results"></div>
         </ha-card>
 
@@ -330,6 +354,7 @@ class GameNightPanel extends HTMLElement {
       case 'dice-plus': this._diceCount = Math.min(10, this._diceCount + 1); this._$('dice-count').textContent = this._diceCount; break;
       case 'roll': this._roll(); break;
       case 'letters': this._letterCount = +value; this._choose('letters', el); break;
+      case 'letterfilter': this._letterFilter = value; this._choose('letterfilter', el); break;
       case 'draw-letters': this._drawLetters(); break;
       case 'preset':
         if (this._timerHandle) break;
@@ -455,7 +480,7 @@ class GameNightPanel extends HTMLElement {
   }
 
   _drawLetters() {
-    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    const alphabet = letterPool(this._lang, this._letterFilter);
     this._$('letter-results').innerHTML = Array.from({ length: this._letterCount }, (_, i) =>
       `<div class="tile letter" style="animation-delay:${i * 0.1}s">${alphabet[rand(alphabet.length)]}</div>`).join('');
   }
