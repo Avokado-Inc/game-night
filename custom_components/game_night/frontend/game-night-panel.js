@@ -225,7 +225,8 @@ class GameNightPanel extends HTMLElement {
     return `
       :host { display: block; background: var(--lovelace-background, var(--primary-background-color)); color: var(--primary-text-color);
               min-height: 100dvh; font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit)); }
-      header { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; box-sizing: border-box;
+      header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+               height: calc(56px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 16px 0;
                border-bottom: var(--app-header-border-bottom, 1px solid var(--divider-color));
                background: var(--app-header-background-color, var(--primary-color));
                color: var(--app-header-text-color, var(--text-primary-color, #fff)); }
