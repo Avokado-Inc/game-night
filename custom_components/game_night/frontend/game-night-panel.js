@@ -317,7 +317,6 @@ class GameNightPanel extends HTMLElement {
             <ha-button data-action="draw-letters"><ha-icon slot="start" icon="mdi:shuffle-variant"></ha-icon>${t('drawLetters')}</ha-button>
           </div>
           <div class="row">${seg('letterfilter', [['all', t('lettersAll'), 1], ['easy', t('lettersEasy')], ['noVowels', t('lettersNoVowels')], ['noConsonants', t('lettersNoConsonants')]], 'value')}</div>
-          <div class="row">${seg('letterfilter', [['all', t('lettersAll'), 1], ['easy', t('lettersEasy')], ['noVowels', t('lettersNoVowels')], ['noConsonants', t('lettersNoConsonants')]], 'value')}</div>
           <div class="results" id="letter-results"></div>
         </ha-card>
 

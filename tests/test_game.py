@@ -295,6 +295,10 @@ class TranslationTests(unittest.TestCase):
             self.assertIn(f"{name}:", js)
             self.assertIn(f"['{name}',", js)
 
+    def test_letter_filter_row_rendered_once(self):
+        js = (self.ROOT / "frontend" / "game-night-panel.js").read_text()
+        self.assertEqual(js.count("seg('letterfilter'"), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
