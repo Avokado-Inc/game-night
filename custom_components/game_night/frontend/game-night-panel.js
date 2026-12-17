@@ -350,9 +350,12 @@ class GameNightPanel extends HTMLElement {
       header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
                height: calc(56px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 16px 0;
                border-bottom: var(--app-header-border-bottom, 1px solid var(--divider-color));
-               background: color-mix(in srgb, var(--primary-background-color, #fff) 80%, transparent);
-               -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+               background: var(--primary-background-color, #fff);
                color: var(--primary-text-color); }
+      @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red 50%, transparent)) {
+        header { background: color-mix(in srgb, var(--primary-background-color, #fff) 80%, transparent);
+                 -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+      }
       header h1 { font-size: 20px; font-weight: 400; margin: 0; margin-inline-start: 12px; }
       main { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;
              padding: 16px; max-width: 1200px; margin: 0 auto; box-sizing: border-box; }
