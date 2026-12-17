@@ -194,6 +194,7 @@ class GameNightPanel extends HTMLElement {
     this._root.querySelectorAll(`[data-group="${group}"]`).forEach((b) => {
       b.setAttribute('appearance', b === button ? 'filled' : 'outlined');
     });
+    if (group === 'step') this._$('step-custom').classList.toggle('active', !button);
   }
 
   // ── Build once ────────────────────────────────────────────────────────────
@@ -243,7 +244,14 @@ class GameNightPanel extends HTMLElement {
               background: var(--card-background-color); border: 1px solid var(--divider-color);
               border-radius: 8px; min-width: 0; }
       input:focus { outline: 2px solid var(--primary-color); outline-offset: -1px; }
-      input[type=number] { width: 72px; }
+      /* Custom score step: styled like the outlined ha-button chips next to it (+1/+5/+10). */
+      input#step-custom { width: 64px; height: 40px; padding: 0 12px; text-align: center; font-weight: 500;
+                          border-radius: 999px; background: transparent; color: var(--primary-color);
+                          border: 1px solid var(--primary-color); -moz-appearance: textfield; appearance: textfield; }
+      input#step-custom::placeholder { color: var(--primary-color); opacity: .7; }
+      input#step-custom::-webkit-outer-spin-button, input#step-custom::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+      input#step-custom:focus { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+      input#step-custom.active { background: var(--primary-color); color: var(--text-primary-color, #fff); }
       input:disabled { opacity: .5; }
 
       .results { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 48px; }
