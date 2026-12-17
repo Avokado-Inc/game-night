@@ -305,7 +305,7 @@ class GameNightPanel extends HTMLElement {
             <div class="example"><span class="muted">${t('trucoVira')}</span>${playingCard('5D')}<span class="muted">→ ${t('trucoManilhas')}</span>${cardRow(['6C', '6H', '6S', '6D'])}</div>${p('trucoPaulista')}`;
         }
         return `<div class="row">${variants}</div><div class="muted">${t('trucoOrderMineiro')}</div>
-          <div class="strip">${TRUCO_MINEIRO_ORDER.map(([r, s]) => playingCard(r + s)).join('')}${TRUCO_MANILHAS.map(([r, s]) => playingCard(r + s, 'hl')).join('')}</div>${labels}${p('trucoMineiro')}`;
+          <div class="strip">${TRUCO_MINEIRO_ORDER.map(([r, s]) => playingCard(r + s)).join('')}${[...TRUCO_MANILHAS].reverse().map(([r, s]) => playingCard(r + s, 'hl')).join('')}</div>${labels}${p('trucoMineiro')}`;
       }
       case 'poker':
         return this._strings.pokerHands.map(([name, desc], i) =>
