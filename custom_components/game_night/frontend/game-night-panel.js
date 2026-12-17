@@ -31,7 +31,7 @@ const STRINGS = {
     players: 'Players', playerName: 'Player name', add: 'Add', nextTurn: 'Next turn',
     step: 'Step:', startSession: 'Start session', endSession: 'End session',
     scoreMinus: 'Remove points', scorePlus: 'Add points', removePlayer: 'Remove player',
-    noPlayers: 'No players yet', yourTurn: 'their turn',
+    noPlayers: 'No players yet', needPlayers: 'Add at least 2 players to start', startToScore: 'Start the session to score', yourTurn: 'their turn',
     entityMissing: '{entity} not found. Is the Game Night integration loaded?',
     confirmEnd: 'End the session? Everyone\'s scores go back to zero and the turn order is cleared.',
     total: 'Total:',
@@ -47,7 +47,7 @@ const STRINGS = {
     players: 'Jogadores', playerName: 'Nome do jogador', add: 'Adicionar', nextTurn: 'Próximo turno',
     step: 'Passo:', startSession: 'Iniciar sessão', endSession: 'Finalizar sessão',
     scoreMinus: 'Tirar pontos', scorePlus: 'Dar pontos', removePlayer: 'Remover jogador',
-    noPlayers: 'Nenhum jogador ainda', yourTurn: 'é a vez',
+    noPlayers: 'Nenhum jogador ainda', needPlayers: 'Adicione pelo menos 2 jogadores para iniciar', startToScore: 'Inicie a sessão para pontuar', yourTurn: 'é a vez',
     entityMissing: '{entity} não encontrada. A integração Noite de Jogos está carregada?',
     confirmEnd: 'Finalizar a sessão? Os placares de todos voltam a zero e a ordem dos turnos é apagada.',
     total: 'Total:',
@@ -387,13 +387,15 @@ class GameNightPanel extends HTMLElement {
     // During a session the list is shown in turn order.
     const drawn = running && order.length > 0;
     const rows = drawn ? order.map((n) => players.find((p) => p.name === n)).filter(Boolean) : players;
+    // Scores can only change while a session is running.
+    const scoreOff = running ? '' : `disabled title="${esc(this._t('startToScore'))}"`;
     list.innerHTML = rows.map((p, i) => `
       <div class="player${drawn && i === turn ? ' now' : ''}">
         ${drawn ? `<span>${i + 1}.</span>` : ''}
         <span class="name" title="${esc(p.name)}">${esc(p.name)}${drawn && i === turn ? `<span class="turn">${this._t('yourTurn')}</span>` : ''}</span>
-        <ha-icon-button label="${this._t('scoreMinus')}" data-action="score" data-name="${esc(p.name)}" data-delta="-${this._step}"><ha-icon icon="mdi:minus"></ha-icon></ha-icon-button>
+        <ha-icon-button label="${this._t('scoreMinus')}" ${scoreOff} data-action="score" data-name="${esc(p.name)}" data-delta="-${this._step}"><ha-icon icon="mdi:minus"></ha-icon></ha-icon-button>
         <span class="score">${p.score}</span>
-        <ha-icon-button label="${this._t('scorePlus')}" data-action="score" data-name="${esc(p.name)}" data-delta="${this._step}"><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
+        <ha-icon-button label="${this._t('scorePlus')}" ${scoreOff} data-action="score" data-name="${esc(p.name)}" data-delta="${this._step}"><ha-icon icon="mdi:plus"></ha-icon></ha-icon-button>
         ${running ? '' : `<ha-icon-button label="${this._t('removePlayer')}" data-action="remove-player" data-name="${esc(p.name)}"><ha-icon icon="mdi:close"></ha-icon></ha-icon-button>`}
       </div>`).join('');
   }
@@ -403,6 +405,10 @@ class GameNightPanel extends HTMLElement {
     const btn = this._$('session-btn');
     btn.textContent = this._t(running ? 'endSession' : 'startSession');
     btn.setAttribute('variant', running ? 'danger' : 'success');
+    // A session needs at least 2 players.
+    const tooFew = !running && this._game.players.length < 2;
+    btn.toggleAttribute('disabled', tooFew);
+    btn.title = tooFew ? this._t('needPlayers') : '';
     this._$('player-input').disabled = running;
     this._$('add-btn').toggleAttribute('disabled', running);
     this._$('next-btn').toggleAttribute('disabled', !running || !this._game.order.length);

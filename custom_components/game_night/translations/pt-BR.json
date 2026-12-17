@@ -38,8 +38,11 @@
     "session_running": {
       "message": "A sessão já está em andamento."
     },
-    "no_players": {
-      "message": "Adicione pelo menos um jogador antes de iniciar a sessão."
+    "not_enough_players": {
+      "message": "Adicione pelo menos {min} jogadores antes de iniciar a sessão."
+    },
+    "score_needs_session": {
+      "message": "Inicie a sessão antes de mudar a pontuação."
     },
     "no_session": {
       "message": "Não há sessão em andamento."
@@ -68,7 +71,7 @@
     },
     "change_score": {
       "name": "Alterar pontuação",
-      "description": "Soma ou subtrai pontos. A pontuação nunca fica abaixo de zero.",
+      "description": "Soma ou subtrai pontos. Só com a sessão em andamento. A pontuação nunca fica abaixo de zero.",
       "fields": {
         "player_name": {
           "name": "Nome do jogador",
@@ -86,7 +89,7 @@
     },
     "start_session": {
       "name": "Iniciar sessão",
-      "description": "Inicia o relógio da sessão e sorteia a ordem dos turnos. A lista de jogadores fica travada até a sessão terminar."
+      "description": "Exige pelo menos 2 jogadores. Inicia o relógio da sessão e sorteia a ordem dos turnos. A lista de jogadores fica travada até a sessão terminar."
     },
     "end_session": {
       "name": "Finalizar sessão",

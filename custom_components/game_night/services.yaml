@@ -24,7 +24,7 @@ remove_player:
 
 change_score:
   name: Change score
-  description: Adds or subtracts points. The score never goes below zero.
+  description: Adds or subtracts points. Only while a session is running. The score never goes below zero.
   fields:
     player_name:
       name: Player name
@@ -50,7 +50,7 @@ next_turn:
 
 start_session:
   name: Start session
-  description: Starts the session clock and draws a random turn order. The player list is locked until the session ends.
+  description: Needs at least 2 players. Starts the session clock and draws a random turn order. The player list is locked until the session ends.
 
 end_session:
   name: End session

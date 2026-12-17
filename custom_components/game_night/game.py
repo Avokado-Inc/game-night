@@ -13,6 +13,7 @@ from typing import Any
 
 MAX_PLAYERS = 10
 MAX_NAME_LENGTH = 20
+MIN_PLAYERS = 2  # a session needs at least this many players
 
 
 class GameError(ValueError):
@@ -100,6 +101,8 @@ class Game:
         self._clear_order()
 
     def change_score(self, name: str, delta: int) -> None:
+        if not self.started_at:
+            raise GameError("Start the session before changing scores.", "score_needs_session")
         player = self._find(name)
         player["score"] = max(0, player["score"] + delta)
 
@@ -124,8 +127,12 @@ class Game:
         """Start the clock and draw the turn order, which stays until the session ends."""
         if self.started_at:
             raise GameError("A session is already running.", "session_running")
-        if not self.players:
-            raise GameError("Add at least one player before starting the session.", "no_players")
+        if len(self.players) < MIN_PLAYERS:
+            raise GameError(
+                f"Add at least {MIN_PLAYERS} players before starting the session.",
+                "not_enough_players",
+                min=MIN_PLAYERS,
+            )
         self.started_at = now_iso
         self._draw_order(rng)
 
