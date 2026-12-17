@@ -347,16 +347,27 @@ class GameNightPanel extends HTMLElement {
     return `
       :host { display: block; background: var(--lovelace-background, var(--primary-background-color)); color: var(--primary-text-color);
               min-height: 100dvh; font-family: var(--ha-font-family-body, var(--paper-font-body1_-_font-family, inherit)); }
-      header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
-               height: calc(56px + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) 16px 0;
-               border-bottom: var(--app-header-border-bottom, 1px solid var(--divider-color));
-               background: var(--primary-background-color, #fff);
-               color: var(--primary-text-color); }
-      @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) and (background: color-mix(in srgb, red 50%, transparent)) {
-        header { background: color-mix(in srgb, var(--primary-background-color, #fff) 80%, transparent);
-                 -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+      /* Mirrors HA's top app bar (ha-top-app-bar-fixed / hass-subpage): 56px toolbar + safe area,
+         theme header colours, title typography from the HA/MDC variables. The background fades from
+         the theme's header colour into the page background so it blends with the theme. */
+      header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 4px; box-sizing: border-box;
+               height: calc(56px + env(safe-area-inset-top, 0px));
+               padding: env(safe-area-inset-top, 0px) 8px 0;
+               border-bottom: var(--app-header-border-bottom, none);
+               background-color: var(--app-header-background-color, var(--primary-background-color, #fff));
+               background-image: linear-gradient(to bottom, var(--app-header-background-color, var(--primary-background-color, #fff)), var(--lovelace-background, var(--primary-background-color, #fff)));
+               color: var(--app-header-text-color, var(--primary-text-color)); }
+      @supports (background: color-mix(in srgb, red 50%, transparent)) {
+        header { background-image: linear-gradient(to bottom,
+                   color-mix(in srgb, var(--app-header-background-color, var(--primary-background-color, #fff)) 100%, transparent),
+                   color-mix(in srgb, var(--app-header-background-color, var(--primary-background-color, #fff)) 60%, var(--lovelace-background, var(--primary-background-color, #fff)))); }
       }
-      header h1 { font-size: 20px; font-weight: 400; margin: 0; margin-inline-start: 12px; }
+      header ha-menu-button { --mdc-icon-button-size: 48px; color: var(--app-header-text-color, var(--primary-text-color)); }
+      header h1 { margin: 0; margin-inline-start: 16px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                  font-family: var(--ha-font-family-heading, var(--mdc-typography-headline6-font-family, inherit));
+                  font-size: var(--ha-font-size-xl, var(--mdc-typography-headline6-font-size, 20px));
+                  font-weight: var(--ha-font-weight-medium, var(--mdc-typography-headline6-font-weight, 500));
+                  letter-spacing: var(--mdc-typography-headline6-letter-spacing, 0.0125em); }
       main { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;
              padding: 16px; max-width: 1200px; margin: 0 auto; box-sizing: border-box; }
       ha-card { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
