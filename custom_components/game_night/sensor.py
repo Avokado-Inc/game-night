@@ -17,14 +17,14 @@ async def async_setup_entry(
 
 
 class GameNightSensor(SensorEntity):
-    """State: how many players. Attributes: players, order, turn, started_at."""
+    """State: how many players. Attributes: players, order, turn, started_at, podium."""
 
     _attr_should_poll = False
     _attr_name = "Game Night"
     _attr_unique_id = "game_night_state"
     _attr_icon = "mdi:dice-multiple"
     # Keeps the attributes out of the database; only the state (player count) is recorded.
-    _unrecorded_attributes = frozenset({"players", "order", "turn", "started_at"})
+    _unrecorded_attributes = frozenset({"players", "order", "turn", "started_at", "podium"})
 
     def __init__(self, coordinator: GameNightCoordinator) -> None:
         self._coordinator = coordinator
@@ -38,4 +38,6 @@ class GameNightSensor(SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict:
-        return self._coordinator.game.to_dict()
+        game = self._coordinator.game
+        # podium: the current top 3, so the panel can show it when the session ends
+        return {**game.to_dict(), "podium": game.podium()}

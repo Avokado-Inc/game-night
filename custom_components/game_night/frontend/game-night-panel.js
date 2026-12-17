@@ -36,6 +36,8 @@ const STRINGS = {
     entityMissing: '{entity} not found. Is the Game Night integration loaded?',
     confirmEnd: 'End the session? Everyone\'s scores go back to zero and the turn order is cleared.',
     total: 'Total:',
+    podiumTitle: 'Final standings', podiumTie: 'tie', podiumNoScores: 'Nobody scored this session.', close: 'Close',
+    medal1: '1st place', medal2: '2nd place', medal3: '3rd place',
     pickPlayer: 'Pick a player', pickFirst: 'Pick 1st', pickSecond: 'Pick 2nd (not the 1st)',
     picked1: '1st picked', picked2: '2nd picked', addPlayersFirst: 'Add players first.',
   },
@@ -53,6 +55,8 @@ const STRINGS = {
     entityMissing: '{entity} não encontrada. A integração Noite de Jogos está carregada?',
     confirmEnd: 'Finalizar a sessão? Os placares de todos voltam a zero e a ordem dos turnos é apagada.',
     total: 'Total:',
+    podiumTitle: 'Classificação final', podiumTie: 'empate', podiumNoScores: 'Ninguém pontuou nesta sessão.', close: 'Fechar',
+    medal1: '1º lugar', medal2: '2º lugar', medal3: '3º lugar',
     pickPlayer: 'Sortear jogador', pickFirst: 'Sortear 1º', pickSecond: 'Sortear 2º (sem o 1º)',
     picked1: '1º sorteado', picked2: '2º sorteado', addPlayersFirst: 'Adicione jogadores primeiro.',
   },
@@ -90,7 +94,7 @@ class GameNightPanel extends HTMLElement {
     this._narrow = false;
     this._built = false;
     this._lastShared = null;
-    this._game = { players: [], order: [], turn: 0, started_at: null };
+    this._game = { players: [], order: [], turn: 0, started_at: null, podium: [] };
 
     // Local to this phone
     this._faces = 6;
@@ -179,8 +183,10 @@ class GameNightPanel extends HTMLElement {
   }
 
   _call(service, data = {}) {
+    // Resolves true if the service worked, false (after showing the error) if not.
     return this._hass.callService(DOMAIN, service, data)
-      .catch((err) => this._notify(err.message || String(err)));
+      .then(() => true)
+      .catch((err) => { this._notify(err.message || String(err)); return false; });
   }
 
   /** Mark one button of a group as the chosen one. */
@@ -261,6 +267,20 @@ class GameNightPanel extends HTMLElement {
                     border-radius: 8px; padding-left: 8px; }
       .player .turn { display: block; font-size: 12px; }
       .pick { text-align: center; }
+      #podium-overlay { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+                        background: rgba(0, 0, 0, .5); padding: 16px; box-sizing: border-box; }
+      #podium-overlay.open { display: flex; }
+      #podium-dialog { background: var(--card-background-color); color: var(--primary-text-color); border-radius: 16px;
+                       padding: 24px; width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 16px;
+                       box-shadow: 0 8px 32px rgba(0, 0, 0, .4); animation: pop .25s ease-out backwards; }
+      #podium-dialog h2 { justify-content: center; font-size: 20px; }
+      .podium-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px;
+                    background: var(--secondary-background-color); }
+      .podium-row.r1 { border: 2px solid var(--primary-color); font-size: 20px; font-weight: 500; }
+      .podium-row .medal { font-size: 28px; }
+      .podium-row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .podium-row .score { font-variant-numeric: tabular-nums; font-weight: 500; }
+      .podium-row .tie { font-size: 12px; display: block; font-weight: 400; color: var(--secondary-text-color); }
       .pick .big { font-size: 22px; font-weight: 500; color: var(--primary-color); }
     `;
   }
@@ -339,7 +359,14 @@ class GameNightPanel extends HTMLElement {
           </div>
           <div id="picks"></div>
         </ha-card>
-      </main>`;
+      </main>
+      <div id="podium-overlay" data-action="close-podium">
+        <div id="podium-dialog" role="dialog" aria-modal="true" aria-labelledby="podium-title">
+          <h2 id="podium-title"><ha-icon icon="mdi:trophy"></ha-icon>${t('podiumTitle')}</h2>
+          <div id="podium-body"></div>
+          <ha-button data-action="close-podium">${t('close')}</ha-button>
+        </div>
+      </div>`;
   }
 
   // ── Clicks ────────────────────────────────────────────────────────────────
@@ -372,6 +399,11 @@ class GameNightPanel extends HTMLElement {
         this._renderPlayers();
         break;
       case 'add-player': this._addPlayer(); break;
+      case 'close-podium':
+        // the backdrop closes the dialog too, but a click inside the dialog does not
+        if (el.id === 'podium-overlay' && e.target !== el) break;
+        this._$('podium-overlay').classList.remove('open');
+        break;
       case 'remove-player': this._call('remove_player', { player_name: el.dataset.name }); break;
       case 'score': this._call('change_score', { player_name: el.dataset.name, delta: +el.dataset.delta }); break;
       case 'session': this._toggleSession(); break;
@@ -391,8 +423,8 @@ class GameNightPanel extends HTMLElement {
     if (key === this._lastShared) return;
     this._lastShared = key;
     this._game = next
-      ? { players: next.players || [], order: next.order || [], turn: next.turn || 0, started_at: next.started_at || null }
-      : { players: [], order: [], turn: 0, started_at: null };
+      ? { players: next.players || [], order: next.order || [], turn: next.turn || 0, started_at: next.started_at || null, podium: next.podium || [] }
+      : { players: [], order: [], turn: 0, started_at: null, podium: [] };
     this._renderPlayers();
     this._renderSession();
     this._pruneFirstPick();
@@ -465,8 +497,25 @@ class GameNightPanel extends HTMLElement {
     if (!this._game.started_at) {
       this._call('start_session');
     } else if (confirm(this._t('confirmEnd'))) {
-      this._call('end_session');
+      // Ending zeroes the scores, so read the podium from the state before the call.
+      const podium = this._game.podium;
+      this._call('end_session').then((ok) => { if (ok) this._showPodium(podium); });
     }
+  }
+
+  /** Popup with the final top 3 (ties share a rank; the server computes the podium). */
+  _showPodium(podium) {
+    const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
+    const tied = (r) => podium.filter((p) => p.rank === r).length > 1;
+    this._$('podium-body').innerHTML = podium.length
+      ? `<div style="display:flex;flex-direction:column;gap:8px">${podium.map((p) => `
+          <div class="podium-row r${p.rank}">
+            <span class="medal" title="${esc(this._t('medal' + p.rank))}">${medals[p.rank]}</span>
+            <span class="name" title="${esc(p.name)}">${esc(p.name)}${tied(p.rank) ? `<span class="tie">${this._t('podiumTie')}</span>` : ''}</span>
+            <span class="score">${p.score}</span>
+          </div>`).join('')}</div>`
+      : `<p class="empty">${this._t('podiumNoScores')}</p>`;
+    this._$('podium-overlay').classList.add('open');
   }
 
   // ── Dice, letters ─────────────────────────────────────────────────────────

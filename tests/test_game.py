@@ -31,6 +31,53 @@ def make(*names: str) -> Game:
     return g
 
 
+class PodiumTests(unittest.TestCase):
+    def scored(self, **scores: int) -> Game:
+        g = make(*scores)
+        g.start_session(NOW)
+        for name, score in scores.items():
+            g.change_score(name, score)
+        return g
+
+    def test_top_three_in_score_order(self):
+        g = self.scored(Ana=3, Bia=9, Caio=5, Duda=1)
+        self.assertEqual(
+            g.podium(),
+            [
+                {"rank": 1, "name": "Bia", "score": 9},
+                {"rank": 2, "name": "Caio", "score": 5},
+                {"rank": 3, "name": "Ana", "score": 3},
+            ],
+        )
+
+    def test_two_players_give_two_places(self):
+        g = self.scored(Ana=4, Bia=7)
+        self.assertEqual([(p["rank"], p["name"]) for p in g.podium()], [(1, "Bia"), (2, "Ana")])
+
+    def test_tie_for_first_skips_rank_two(self):
+        g = self.scored(Ana=5, Bia=5, Caio=2, Duda=1)
+        self.assertEqual([(p["rank"], p["name"]) for p in g.podium()], [(1, "Ana"), (1, "Bia"), (3, "Caio")])
+
+    def test_tie_for_third_lists_everyone_tied(self):
+        g = self.scored(Ana=9, Bia=5, Caio=2, Duda=2, Edu=0)
+        self.assertEqual([p["rank"] for p in g.podium()], [1, 2, 3, 3])
+
+    def test_four_way_tie_for_first(self):
+        g = self.scored(Ana=3, Bia=3, Caio=3, Duda=3)
+        self.assertEqual([p["rank"] for p in g.podium()], [1, 1, 1, 1])
+
+    def test_tie_below_third_is_left_out(self):
+        g = self.scored(Ana=9, Bia=8, Caio=7, Duda=1, Edu=1)
+        self.assertEqual([p["name"] for p in g.podium()], ["Ana", "Bia", "Caio"])
+
+    def test_empty_when_nobody_scored(self):
+        self.assertEqual(self.scored(Ana=0, Bia=0).podium(), [])
+        self.assertEqual(Game().podium(), [])
+
+    def test_players_on_zero_are_left_out(self):
+        g = self.scored(Ana=2, Bia=0, Caio=0)
+        self.assertEqual([p["name"] for p in g.podium()], ["Ana"])
+
 class PlayerTests(unittest.TestCase):
     def test_add_strips_name(self):
         g = make("  Ana ")
