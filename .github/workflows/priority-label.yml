@@ -23,7 +23,7 @@ jobs:
       PRIORITY_USERS: gustavorls
       PRIORITY_LABEL: priority
     steps:
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         with:
           script: |
             const users = process.env.PRIORITY_USERS.split(',').map(u => u.trim().toLowerCase());
